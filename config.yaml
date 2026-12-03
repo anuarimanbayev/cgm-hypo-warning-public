@@ -1,0 +1,866 @@
+# Single source of experiment settings. Loaded and validated by src/cgm/config.py.
+# Column names are NOT set here; they live in src/cgm/data/schema.py after data inspection.
+
+# Data source (v2.0/dataset-option). load_config deep-merges the selected entry of datasets:
+# over the run / data / split / battery / sim blocks below, then applies --override, so an
+# explicit override on a resolved key still wins. Switch with --override dataset=sim_t2dm.
+dataset: bristol_t1d            # bristol_t1d | sim_t2dm | bristol_open | bristol_open_all
+
+datasets:
+  # Only what differs per dataset (run / data / split / features / battery / sim blocks).
+  # kind: bristol_raw (stitch data/raw) | simulator (cgm sim)
+  # | bristol_open (BrisT1D-Open CSVs). A git-ignored --overlay file may add entries (the
+  # BrisT1D-Open bridge; scripts/check_open_kaggle_map.py writes it).
+  # public: may appear in a --public findings build or the public app view. id_prefix: every
+  # patient id is <prefix><two digits>; a mix, or a list naming the other prefix, raises.
+  bristol_t1d:
+    kind: bristol_raw
+    label: BrisT1D (T1D)
+    public: false               # real data: never public
+    id_prefix: p
+    data:
+      raw_dir: data/raw
+      processed_dir: data/processed
+    split:
+      # Explicit lists so both sensor rates are evaluated unseen: p06 (15-min) calibrates,
+      # p05 (15-min) and p11 (5-min) are the unseen test patients, the other six train.
+      # With 9 patients this is a 2-patient test set: pooled numbers are indicative only.
+      val_patients: [p06]
+      test_patients: [p05, p11]
+    battery:
+      gate:
+        fold: p05
+        classifier_roots:
+          hgb: {30: artifacts/all_hgb_h30/lopo, 60: artifacts/all_hgb/lopo}
+          gbt: {30: artifacts/all_gbt_h30/lopo, 60: artifacts/all_gbt/lopo}
+        regressor_root: artifacts/all_gbt/lopo
+  sim_t2dm:
+    kind: simulator
+    label: Simulated T2DM
+    # The emitted 9 x 90 cohort fails the pre-registered coverage gate (results doc, Part B
+    # outcome); every simulated output is labelled so. prepare-data checks this against the gate.
+    status: coverage gate failed
+    public: true
+    id_prefix: s
+    run:
+      artifacts_dir: artifacts/sim_t2dm   # simulated runs never share a folder with BrisT1D
+    data:
+      processed_dir: data/sim/t2dm_realistic
+    sim:
+      # This item's simulator settings, merged over the top-level sim: block (which stays the
+      # v2.0/t2dm-simulator baseline that cgm simulate and its tests pin).
+      preset: realistic
+      n_patients: 9
+      days: 90                  # plan default; lever 2 chose no (n, D) (results doc, Part B outcome)
+      behaviour:
+        basal_log: spread_24h   # Part C: pump-like basal log, IOB comparable with BrisT1D
+        su_deescalation: {enabled: true}   # lever 1 (pre-registered parameters, above)
+      physiology:
+        # A1 (v2.0/simulator-hypo-fidelity, results doc section 3.1): day-to-day SI multiplier,
+        # pre-registered cv 0.20, phi 0.5, days from 04:00. Assumption (unverified: Visentin
+        # et al. 2018, T1D; no T2DM source for the magnitudes).
+        si_daily: {enabled: true}
+    split:
+      # Pre-registered rule (sim.coverage.sim_fixed_split, cohort composition only): val is
+      # the lowest-id hypo-capable 15-min patient; test the next one plus the lowest-id
+      # hypo-capable 5-min patient of another regimen.
+      val_patients: [s03]
+      test_patients: [s04, s06]
+    battery:
+      gate:
+        fold: s06               # the fixed split's 15-min test patient (p05 for BrisT1D)
+        classifier_roots:       # 60-min roots only (agreed 2026-11-26)
+          hgb: {60: artifacts/sim_t2dm/all_hgb/lopo}
+          gbt: {60: artifacts/sim_t2dm/all_gbt/lopo}
+        regressor_root: artifacts/sim_t2dm/all_gbt/lopo
+  bristol_open:
+    # BrisT1D-Open (data.bris, CC BY 4.0; v2.1/brist1d-open), read by cgm.data.load_open from
+    # the per-participant CSVs. Real per-reading data with real dates: never public.
+    # Headline cohort, pre-registered 2026-11-29 (plan amendment A4): participants whose pump
+    # insulin covers >= 50 % of their glucose slots: 18 of the 20 (the other two fall below it).
+    # LOPO only: no fixed split until one is approved (cgm train would fall back to fractions).
+    kind: bristol_open
+    label: BrisT1D-Open (T1D)
+    public: false
+    id_prefix: b
+    run:
+      artifacts_dir: artifacts/bristol_open
+    data:
+      raw_dir: data/raw/brist1d_open
+      processed_dir: data/processed/bristol_open
+      patients: [b01, b02, b03, b04, b05, b06, b10, b11, b12, b13, b15, b16, b18, b19, b21, b22, b23, b24]
+    features:
+      missing_pump: missing     # no pump value = unobserved, never 0 units (pump_observed feature)
+    battery:
+      gate:
+        fold: b05
+        classifier_roots:
+          hgb: {30: artifacts/bristol_open/all_hgb_h30/lopo, 60: artifacts/bristol_open/all_hgb/lopo}
+          gbt: {30: artifacts/bristol_open/all_gbt_h30/lopo, 60: artifacts/bristol_open/all_gbt/lopo}
+        regressor_root: artifacts/bristol_open/all_gbt/lopo
+  bristol_open_all:
+    # Sensitivity analysis (amendment A4): all 20 BrisT1D-Open participants, including the two
+    # with little or no pump insulin, whose missing insulin reads as none on board in the
+    # current insulin-on-board feature. Labelled as such in every report.
+    kind: bristol_open
+    label: BrisT1D-Open (T1D)
+    status: all 20, sensitivity
+    public: false
+    id_prefix: b
+    run:
+      artifacts_dir: artifacts/bristol_open_all
+    data:
+      raw_dir: data/raw/brist1d_open
+      processed_dir: data/processed/bristol_open_all
+    features:
+      missing_pump: missing
+    battery:
+      gate:
+        fold: b05
+        classifier_roots:
+          hgb: {30: artifacts/bristol_open_all/all_hgb_h30/lopo, 60: artifacts/bristol_open_all/all_hgb/lopo}
+          gbt: {30: artifacts/bristol_open_all/all_gbt_h30/lopo, 60: artifacts/bristol_open_all/all_gbt/lopo}
+        regressor_root: artifacts/bristol_open_all/all_gbt/lopo
+
+run:
+  name: all_gbt
+  artifacts_dir: artifacts
+  seed: 42
+
+data:
+  # raw_dir / processed_dir come from the dataset entry
+  patients: null                # null = all nine; e.g. [p02] for a single-patient run
+  sampling_minutes: 5           # grid resolution; per-patient sensor rate (5 or 15) is inferred
+  max_gap_minutes: 30           # longer runs of missing readings start a new segment
+
+split:
+  # Patient-wise first: each patient lands in exactly one of train / val / test.
+  # Fractions give max(1, round(frac * n_patients)) per group from a seeded shuffle;
+  # explicit lists override them (use these to keep a 15-min patient in val and test).
+  val_patient_frac: 0.15
+  test_patient_frac: 0.15
+  # val_patients / test_patients come from the dataset entry.
+  # Time-wise second: the last fraction of each patient's own time span is "holdout",
+  # the purge gap right before the cut is dropped, and everything earlier is "fit".
+  # Train patients' holdout rows become the later-period test set.
+  time_holdout_frac: 0.2
+  # Purge, measured (not "6 h history"): glucose features look back at most 60 min,
+  # insulin / carbs-on-board read only insulin and carb entries back to segment start, and
+  # forecast targets (h <= 60) end >= 300 min before the first held-out input.
+  purge_gap_minutes: 420
+  # Leave-one-patient-out is a second scheme next to this split (`cgm cv`, cv: below). It
+  # sets these two per fold in the fold's config snapshot; null here = the fixed split.
+  lopo_test_patient: null
+  lopo_calibration: later_period  # later_period (headline) | rotated (next id, wrapping)
+
+labels:
+  hypo_threshold_mgdl: 70
+  horizons_min: [30, 60]
+  # "any": at least one reading below threshold inside the horizon window.
+  # "consecutive": at least `min_consecutive` readings below threshold in a row.
+  event_rule: any
+  min_consecutive: 1
+  # Hypo levels (v1.1/model-battery, agreed 2026-10-24), on the lowest reading in (t, t + H]
+  # with the same window, segment and NaN rules: l0 = min < 70 (hypo_{h}min, unchanged),
+  # l2 = min < level2_mgdl, l1 = l0 and not l2. 70.0 is not hypo, 54.0 is l1, 53.9 is l2.
+  # Used by `cgm battery` only; make_labels and every other stage ignore it.
+  level2_mgdl: 54
+
+features:
+  lag_steps: [1, 2, 3, 6, 12]   # in sampling steps (5 min each)
+  rolling_windows_min: [15, 30, 60]
+  insulin_action_hours: 4.0     # decay constant for insulin-on-board
+  carb_absorption_hours: 2.0    # decay constant for carbs-on-board
+  time_of_day: true             # sin/cos of local hour, derived from UTC + patient tz
+  # Model-input switches for the LOPO ablation (defaults = the v1.0 feature list).
+  include_sampling_min: true    # false drops the sensor-rate column only
+  sensor_blind: false           # true also drops lag/diff columns not on the 15-min grid
+                                # (lag/diff 1 and 2 are always NaN on a 15-min sensor)
+
+lightgbm:
+  # Runtime for every LightGBM fit (gbt, gbt_reg and its variants, the battery's gbt heads).
+  # deterministic=True only holds at a fixed thread count, so the count is fixed here and is
+  # never derived from --jobs or the machine. A different count can reorder floating-point
+  # sums and so change the trees. In sklearn terms it is like fixing n_jobs, except that
+  # sklearn's n_jobs never changes the model. force_col_wise replaces LightGBM's fit-time
+  # timing test between col-wise and row-wise histograms (a source of retrain drift); its
+  # docs ask for one of the two to be forced with deterministic. `cgm cv --jobs N` refuses
+  # N x num_threads > CPUs. Runtime keys (and aliases) inside model/forecast params are an
+  # error.
+  num_threads: 8
+  deterministic: true
+  force_col_wise: true
+
+model:
+  # gbt (LightGBM) | hgb (sklearn HistGradientBoosting) | lstm | transformer
+  # gbt needs the system library libgomp1 (sudo apt-get install libgomp1); hgb does not.
+  name: gbt
+  horizon_min: 60               # one model per horizon; must be listed in labels.horizons_min
+  params:
+    gbt:
+      # Early-stopping budget (v1.1/lgbm-cleanup, fixed before any rerun): 400 -> 2000 so no
+      # fit ends within patience (50) of the cap. Learning rate and patience unchanged. A fit
+      # that stopped by tree 350 at 400 builds the same trees and stops at the same place.
+      n_estimators: 2000
+      learning_rate: 0.03
+      num_leaves: 31
+      min_child_samples: 50
+    hgb:
+      max_iter: 400
+      learning_rate: 0.03
+      max_leaf_nodes: 31
+      min_samples_leaf: 50
+    lstm:
+      hidden_size: 64
+      num_layers: 1
+      dropout: 0.1
+      epochs: 10
+      batch_size: 256
+    transformer:
+      d_model: 64
+      n_heads: 4
+      num_layers: 2
+      dropout: 0.1
+      epochs: 10
+      batch_size: 256
+
+forecast:
+  # Glucose regressors next to the hypo classifier, graded with the Clarke Error Grid.
+  # Same features and splits as model.*; squared error, unweighted, no calibration.
+  # Params are fixed here before evaluate and never tuned on held-out rows.
+  horizons_min: [30, 60]        # multiples of 15 so both sensor rates have a reading at t + h
+  models: [persistence, hgb_reg, gbt_reg]
+  params:
+    hgb_reg:                    # early stopping off: its validation split shuffles
+      max_iter: 400
+      learning_rate: 0.03
+      max_leaf_nodes: 31
+      min_samples_leaf: 50
+    gbt_reg:                    # early-stops on the calibration patient, like gbt
+      n_estimators: 2000        # budget, not model size (see model.params.gbt)
+      learning_rate: 0.03
+      num_leaves: 31
+      min_child_samples: 50
+  # Low-glucose sample weight (v1.1/forecast-weighting). Pre-registered before any weighted
+  # run. Weights come from the training target only (glucose at t + h), are applied in fit
+  # only (gbt variants also weight their early-stopping loss on the calibration patient),
+  # and never enter the features. Weighted variants reuse their base model's params.
+  sample_weight:
+    scheme: step                # w = low_weight if target < threshold_mgdl else 1
+    threshold_mgdl: 70          # strict, same cut as the hypo label
+  weighted_models:              # both values reported; neither is picked on held-out rows
+    hgb_reg_w10:   {base: hgb_reg, low_weight: 10}    # moderate: lows ~15 % of fit weight
+    gbt_reg_w10:   {base: gbt_reg, low_weight: 10}
+    hgb_reg_wauto: {base: hgb_reg, low_weight: auto}  # strong: lows = rest (~58 on fit rows)
+    gbt_reg_wauto: {base: gbt_reg, low_weight: auto}
+  # Decision rule, fixed before results. A variant passes at a horizon if, on pooled
+  # held-out rows (calibration patient excluded):
+  #   1. the paired patient-day block bootstrap interval of
+  #      A+B%(ref < 70, variant) - A+B%(ref < 70, its unweighted base) lies above 0, and
+  #   2. A+B%(ref >= 70) drops by at most max_ab_drop_at_or_above_low_pts points.
+  # Weighting is recommended only for a variant that passes at both horizons; otherwise
+  # the README records "benchmarked, kept unweighted because ...".
+  decision:
+    resamples: 2000
+    ci_level: 0.95
+    max_ab_drop_at_or_above_low_pts: 1.0
+
+imbalance:
+  # Reported in every run; strategy is explicit, never silent.
+  strategy: class_weight        # none | class_weight | focal
+  positive_weight: auto         # auto = neg/pos ratio on the train split, or a number
+
+calibration:
+  method: isotonic              # none | platt | isotonic
+  fit_on: val
+
+eval:
+  # Fallback alarm threshold, used only when alarm.threshold_rule cannot resolve on the
+  # calibration patient (too few events or days). The headline threshold comes from the rule.
+  alarm_threshold: 0.5
+  tir_range_mgdl: [70, 180]     # inclusive
+  lead_time_max_min: null       # null = model.horizon_min; if set it must equal it
+  report_rmse: true             # secondary metric, always after clinical metrics
+  # Alarm scorer (v1.1/alarm-metrics). Pre-registered before any held-out evaluate run;
+  # see docs/plans/v1.1-alarm-metrics.md. Per (patient, eval set, segment) block:
+  #   event: first reading < 70 more than event_separation_min after the previous low,
+  #          with a reading >= 70 between; ends at its last low (labels.event_rule = any)
+  #   alarm: rising edge of "on" (p_cal >= threshold; regressors: pred < 70), snoozed for
+  #          refractory_min; in_event > true (onset in (t, t + H]) > indeterminate > false
+  alarm:
+    event_separation_min: 30    # 2 readings on a 15-min sensor; one noisy reading can't split
+    refractory_min: 30
+    consensus_min_duration_min: 15  # consensus (>= 15 min < 70) event row, event side only
+    lead_bins_min: [15, 30]     # share of events warned at least this far ahead
+    near_miss_mgdl: 80          # regressor false-low band: pred < 70 with ref >= 80
+    threshold_rule:
+      # Lowest grid threshold whose false alarms per monitored day on the calibration
+      # patient (p06) are <= the ceiling there and at every higher grid point.
+      # Held-out rows never choose it; their operating curve is description only.
+      max_false_alarms_per_day: 1.0
+      grid: [0.05, 0.95, 0.05]
+      min_calib_events: 10
+      min_calib_days: 7
+    bootstrap:                  # patient-day blocks, pooled rows
+      resamples: 2000
+      ci_level: 0.95
+
+cv:
+  # Leave-one-patient-out (v1.1/lopo-cv). Pre-registered before any LOPO run; see
+  # docs/plans/v1.1-lopo-cv.md. Fold k = test patient k (sorted ids), whole timeline. The
+  # other eight train on their fit period; their later period (after the purge) calibrates:
+  # isotonic, gbt early stopping, alarm threshold rule. Secondary arm
+  # (split.lopo_calibration: rotated, classifier only): the next id calibrates instead,
+  # whole timeline, the other seven train.
+  bootstrap:                    # patient-level: the nine test patients are resampled
+    resamples: 2000
+    ci_level: 0.95
+  # Default K, docs/plans/v1.1-alarm-metrics.md section 8, verbatim:
+  #   "Over the folds' unseen patients, take the smallest K in {1, 10, auto} whose
+  #   pooled-LOPO false-low predictions/day <= 1.0 and whose false-low share (ref >= 70)
+  #   <= 50 %, then among those, the one with the highest alarm sensitivity at 30 min.
+  #   Ties go to the smaller K."
+  # Reading fixed at plan review (2026-10-23): eligible = caps hold at both 30 and 60 min
+  # on pooled-over-folds counts; among eligible, highest pooled 30-min sensitivity; exact
+  # ties to the smaller K (1 < 10 < auto); none eligible -> K = 1, source caps_not_met.
+  # hgb_reg decides; the same rule is read for gbt_reg, and if it picks another K the gbt
+  # variants take their own.
+  default_k:
+    candidates: {"1": hgb_reg, "10": hgb_reg_w10, auto: hgb_reg_wauto}
+    gbt_candidates: {"1": gbt_reg, "10": gbt_reg_w10, auto: gbt_reg_wauto}
+    max_false_low_per_day: 1.0
+    max_false_low_share: 0.5
+    cap_horizons_min: [30, 60]
+    sensitivity_horizon_min: 30
+  # Question (a): r = test-patient false alarms/day / calibration false alarms/day per fold,
+  # read on the rotated arm (unseen calibration patient, as p06 in the fixed split).
+  # A fold is excluded from the median, and counted by reason, if its threshold source is
+  # config_fallback or its calibration false alarms/day is 0 (r undefined). Fewer than
+  # min_usable_folds usable folds: reading "insufficient". Otherwise median r < 1:
+  # conservative; > 1: optimistic; = 1: neutral. "Conservative only because of p06": fixed
+  # r (p05 + p11 / p06) < 1 while the rotated median r >= 1. The rule itself is unchanged.
+  threshold_verdict:
+    arm: rotated
+    ratio_cut: 1.0
+    min_usable_folds: 5
+  # sampling_min ablation, verdict on the 15-min folds (p01, p05, p06) only, delta =
+  # arm - baseline per fold. shortcut: one and the same metric improves by >= its margin
+  # in >= min_folds of the 3 at both horizons (30 and 60); needed: same with a loss; both
+  # at once (different metrics): no effect, flagged mixed; anything else: no effect.
+  # The 5-min folds' mean delta is the cost of the fix; it decides only adopt_in_battery
+  # (shortcut and mean loss no worse than max_cost at both horizons), not the verdict.
+  ablation:
+    margins: {pr_auc: 0.02, ab_low: 2.0, sensitivity: 0.05}
+    min_folds: 2
+    max_cost: {pr_auc: 0.01, ab_low: 1.0}
+
+battery:
+  # Classical model battery on the LOPO folds (v1.1/model-battery). PRE-REGISTERED before
+  # any battery run; see docs/plans/v1.1-model-battery.md. Same folds, features, labels,
+  # isotonic calibration, threshold rule and alarm scorer as `cgm cv` (later_period arm).
+  # Features and labels are prepared once per run, then each fold restamps split / period
+  # with splits.assign_lopo_fold and runs splits.assert_lopo_fold before anything is fitted.
+  name: battery                 # artifacts/battery/lopo/fold_<pid>/<head>_<h>min/
+  horizons_min: [30, 60]
+  # References: hgb (classifiers), hgb_reg with K = 1 (regressors); persistence is the floor.
+  # Extended families get no verdict: "untuned; a loss may be a tuning loss".
+  classifiers:
+    core: [hgb, gbt, logistic, rf]
+    extended: [et, mlp, nys_svc]
+  regressors:
+    core: [persistence, hgb_reg, ridge, rf_reg, qhgb_reg]
+    extended: [et_reg, mlp_reg, nys_svr]
+  # imbalance.strategy none copies, l0 only: the H4 / H5 raw-calibration comparison set
+  raw_diagnostic: [hgb, logistic, rf]
+  # Cumulative binary (Frank & Hall): the l0 head plus a binary P(l2) head (auto weight on
+  # its own l2 fit labels), both isotonic-calibrated; P(l2) <- min(P(l2), P(l0)),
+  # P(l1) = P(l0) - P(l2). hgb is the main row; the others are description.
+  level2_cumulative: [hgb, gbt, logistic, rf]
+  # HGB comparison rows: l1-band binary head; OvR (none / l1 / l2 vs rest) and native
+  # multinomial, one-vs-rest isotonic then renormalised (a 0-sum row gets the calibration
+  # rows' class shares); OvO (three pairwise heads, majority vote, ties to the more severe
+  # class; no probabilities: no Brier / PR-AUC / ECE / threshold rule). Class weights
+  # w_none = 1, w_l1 = n_none / n_l1, w_l2 = n_none / n_l2 from fit rows only.
+  level_decompositions: [l1_band, ovr, multinomial, ovo]
+  # Pre-registered hyperparameters, no inner tuning; random_state = run.seed everywhere.
+  # hgb / gbt / hgb_reg use model.params / forecast.params unchanged; qhgb_reg uses
+  # hgb_reg's params with loss = quantile. Families that cannot take NaN (logistic, ridge,
+  # nys_*, mlp*) get SimpleImputer(median, add_indicator) + StandardScaler, fitted inside
+  # Pipeline.fit on the fold's fit rows only, unweighted. rf / et use native NaN.
+  params:
+    logistic: {C: 1.0, max_iter: 2000}          # L2, lbfgs; near-unpenalized at 135k rows
+    ridge: {alpha: 1.0}                          # linear ARX; stabilises collinear lags
+    rf: {n_estimators: 300, min_samples_leaf: 50, max_features: sqrt, bootstrap: true, max_samples: 0.5}
+    rf_reg: {n_estimators: 300, min_samples_leaf: 50, max_features: 0.3333333333333333, bootstrap: true, max_samples: 0.5}
+    et: {n_estimators: 300, min_samples_leaf: 50, max_features: sqrt, bootstrap: false}
+    et_reg: {n_estimators: 300, min_samples_leaf: 50, max_features: 1.0, bootstrap: false}
+    nys_svc: {n_components: 500, C: 1.0}        # rbf, gamma = 1 / n_features (standardized)
+    nys_svr: {n_components: 500, C: 1.0, epsilon: 0.0, max_iter: 5000}  # target standardized
+    mlp: {hidden_layer_sizes: [64, 32], alpha: 1.0e-4, batch_size: 512, learning_rate_init: 1.0e-3, max_iter: 50}
+    mlp_reg: {hidden_layer_sizes: [64, 32], alpha: 1.0e-4, batch_size: 512, learning_rate_init: 1.0e-3, max_iter: 50}
+  # Quantile HGB, one model per level and horizon. Rows: q50 (point), q20 (low guard, its
+  # alarm is pred < 70), and P(glucose(t + h) < 70) read off the sorted grid (rearrangement,
+  # min gap, linear inside [q05, q90], exponential tails matching the knot slopes), then
+  # isotonic on the calibration rows' l0 labels. tau = 0.2 is a pre-registered heuristic near
+  # the classifiers' operating range (0.25-0.40 calibrated window probabilities), not derived
+  # from it: q20 < 70 is an uncalibrated point-in-time quantile.
+  quantile:
+    levels: [0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9]
+    point: 0.5
+    low_guard: 0.2
+    min_gap_mgdl: 1.0
+  near_miss_l2_mgdl: 64         # regressor false lows below 54: the same +10 as 80 for 70
+  # Verdict for one cell (family F vs comparator C, one metric, horizon, level), pooled over
+  # the nine test patients, paired patient bootstrap (eval/lopo._multiplicity, seed =
+  # run.seed, the same draws for every family and pair), 95 % percentile interval of F - C:
+  #   winner: the interval excludes 0 in the good direction AND F is strictly better than C
+  #           on >= min_better_folds of the 9 folds (ties and NaN folds count as neither);
+  #   loser: the same in the bad direction; indistinguishable: anything else.
+  # l1 / l2 metrics: the fold leg uses folds with >= level_min_test_events test events at
+  # that level and needs >= ceil(level_fold_share * eligible); fewer than
+  # level_min_eligible_folds eligible folds: pooled interval only, flagged pooled_only.
+  # Paired lead (H8): median of (lead_F - lead_C) over known events BOTH alarms detected,
+  # matched on (patient, segment, onset); bootstrap = multiplicity-weighted median; fold leg
+  # on the per-fold paired median, a fold with < paired_lead_min_common_events common
+  # events counts as neither, and the leg still needs >= min_better_folds of 9.
+  # ECE: count-weighted mean |mean predicted - observed| over ece_bins equal-mass bins, edges
+  # fixed from the pooled point sample. l2 claim (H7b), per horizon: the pooled interval of
+  # the l2 head's l2 PR-AUC lies above pooled l2 prevalence AND the paired interval of
+  # PR-AUC(l2 head) - PR-AUC(P(l0) as the l2 score) lies above 0. Not met is reported as
+  # "no evidence that l2 is separable from l0 at this sample size", with the pooled l2
+  # event count and the interval width; never "l2 is not predictable".
+  # Hypothesis: confirmed if every cell matches; refuted if any cell contradicts (opposite
+  # direction; predicted-indistinguishable observed winner / loser; not-winner observed
+  # winner; not-loser observed loser); inconclusive otherwise. Only the cells below get a
+  # verdict; with ~5 % per cell under the null, 1-3 spurious cells of 69 are expected.
+  verdict:
+    resamples: 2000
+    ci_level: 0.95
+    min_better_folds: 6
+    level_min_test_events: 10
+    level_fold_share: 0.6666666666666666
+    level_min_eligible_folds: 5
+    paired_lead_min_common_events: 5
+    ece_bins: 10
+  # Consistency gate, before any verdict is read: the battery's hgb, hgb_reg and persistence
+  # rows equal the LOPO per-fold numbers exactly; gbt within 1e-5 relative (known LightGBM
+  # retrain drift). Run on the timed fold first, then on all folds.
+  # fold, classifier_roots and regressor_root come from the dataset entry.
+  gate:
+    exact: [hgb, hgb_reg, persistence]
+    rel_tol: {gbt: 1.0e-5}
+  budget_hours: {core: 1.5, total: 2.5}  # extended families start only if they fit
+  # The 69 pre-registered cells. Metrics: pr_auc / sensitivity / ab_low / l1_pr_auc /
+  # l2_pr_auc / lead_paired up is good; false_alarms_per_day / raw_ece / cal_ece / rmse /
+  # false_low_per_day down is good. rmse_gap_growth = (F - C RMSE at 60) - (F - C at 30),
+  # "winner" = the gap grows. hgb as comparator of l1 / l2 metrics = P(l0) as that score.
+  cells:
+    # H1 ridge (linear ARX) vs hgb_reg
+    - {id: H1.1, family: ridge, vs: hgb_reg, metric: rmse, h: 30, predict: indistinguishable}
+    - {id: H1.2, family: ridge, vs: hgb_reg, metric: rmse, h: 60, predict: loser}
+    - {id: H1.3, family: ridge, vs: hgb_reg, metric: rmse_gap_growth, h: 60, predict: winner}
+    # H2 trees vs linear on ranking
+    - {id: H2.1, family: hgb, vs: logistic, metric: pr_auc, h: 30, predict: winner}
+    - {id: H2.2, family: hgb, vs: logistic, metric: pr_auc, h: 60, predict: winner}
+    - {id: H2.3, family: gbt, vs: logistic, metric: pr_auc, h: 30, predict: winner}
+    - {id: H2.4, family: gbt, vs: logistic, metric: pr_auc, h: 60, predict: winner}
+    - {id: H2.5, family: rf, vs: logistic, metric: pr_auc, h: 30, predict: winner}
+    - {id: H2.6, family: rf, vs: logistic, metric: pr_auc, h: 60, predict: winner}
+    # H3 quantile vs mean
+    - {id: H3.1, family: qhgb_q20, vs: hgb_reg, metric: ab_low, h: 30, predict: winner}
+    - {id: H3.2, family: qhgb_q20, vs: hgb_reg, metric: ab_low, h: 60, predict: winner}
+    - {id: H3.3, family: qhgb_q20, vs: hgb_reg, metric: sensitivity, h: 30, predict: winner}
+    - {id: H3.4, family: qhgb_q20, vs: hgb_reg, metric: sensitivity, h: 60, predict: winner}
+    - {id: H3.5, family: qhgb_q20, vs: hgb_reg, metric: false_low_per_day, h: 30, predict: loser}
+    - {id: H3.6, family: qhgb_q20, vs: hgb_reg, metric: false_low_per_day, h: 60, predict: loser}
+    - {id: H3.7, family: qhgb_q20, vs: hgb_reg, metric: rmse, h: 30, predict: loser}
+    - {id: H3.8, family: qhgb_q20, vs: hgb_reg, metric: rmse, h: 60, predict: loser}
+    - {id: H3.9, family: qhgb_q50, vs: hgb_reg, metric: rmse, h: 30, predict: not_winner}
+    - {id: H3.10, family: qhgb_q50, vs: hgb_reg, metric: rmse, h: 60, predict: not_winner}
+    # H4 logistic raw calibration (imbalance.strategy none rows)
+    - {id: H4.1, family: logistic_none, vs: hgb_none, metric: raw_ece, h: 30, predict: winner}
+    - {id: H4.2, family: logistic_none, vs: hgb_none, metric: raw_ece, h: 60, predict: winner}
+    - {id: H4.3, family: logistic_none, vs: rf_none, metric: raw_ece, h: 30, predict: winner}
+    - {id: H4.4, family: logistic_none, vs: rf_none, metric: raw_ece, h: 60, predict: winner}
+    - {id: H4.5, family: logistic_none, vs: hgb_none, metric: cal_ece, h: 30, predict: indistinguishable}
+    - {id: H4.6, family: logistic_none, vs: hgb_none, metric: cal_ece, h: 60, predict: indistinguishable}
+    # H5 random-forest probabilities (H4.3 / H4.4 are shared: rf_none loser vs logistic_none)
+    - {id: H5.1, family: rf, vs: hgb, metric: pr_auc, h: 30, predict: indistinguishable}
+    - {id: H5.2, family: rf, vs: hgb, metric: pr_auc, h: 60, predict: indistinguishable}
+    - {id: H5.3, family: rf_none, vs: hgb_none, metric: raw_ece, h: 30, predict: loser}
+    - {id: H5.4, family: rf_none, vs: hgb_none, metric: raw_ece, h: 60, predict: loser}
+    - {id: H5.5, family: rf_none, vs: hgb_none, metric: cal_ece, h: 30, predict: indistinguishable}
+    - {id: H5.6, family: rf_none, vs: hgb_none, metric: cal_ece, h: 60, predict: indistinguishable}
+    - {id: H5.7, family: rf_reg, vs: hgb_reg, metric: ab_low, h: 30, predict: indistinguishable}
+    - {id: H5.8, family: rf_reg, vs: hgb_reg, metric: ab_low, h: 60, predict: indistinguishable}
+    # H6 two heads vs one
+    - {id: H6.1, family: qhgb_p, vs: hgb, metric: pr_auc, h: 30, predict: indistinguishable}
+    - {id: H6.2, family: qhgb_p, vs: hgb, metric: pr_auc, h: 60, predict: loser}
+    # H7 hypo levels (HGB throughout)
+    - {id: H7.1, family: hgb_cum, vs: hgb, metric: l1_pr_auc, h: 30, predict: indistinguishable}
+    - {id: H7.2, family: hgb_cum, vs: hgb, metric: l1_pr_auc, h: 60, predict: indistinguishable}
+    - {id: H7.3, family: hgb_cum, vs: hgb, metric: l2_claim, h: 30, predict: claim_not_met}
+    - {id: H7.4, family: hgb_cum, vs: hgb, metric: l2_claim, h: 60, predict: claim_not_met}
+    - {id: H7.5, family: hgb_cum, vs: hgb_multi, metric: l2_pr_auc, h: 30, predict: not_loser}
+    - {id: H7.6, family: hgb_cum, vs: hgb_multi, metric: l2_pr_auc, h: 60, predict: not_loser}
+    - {id: H7.7, family: hgb_ovo, vs: hgb_cum, metric: ovo_dominated, h: 30, predict: dominated}
+    - {id: H7.8, family: hgb_ovo, vs: hgb_cum, metric: ovo_dominated, h: 60, predict: dominated}
+    - {id: H7.9, family: hgb_ovo, vs: hgb_ovr, metric: ovo_dominated, h: 30, predict: dominated}
+    - {id: H7.10, family: hgb_ovo, vs: hgb_ovr, metric: ovo_dominated, h: 60, predict: dominated}
+    - {id: H7.11, family: hgb_ovo, vs: hgb_multi, metric: ovo_dominated, h: 30, predict: dominated}
+    - {id: H7.12, family: hgb_ovo, vs: hgb_multi, metric: ovo_dominated, h: 60, predict: dominated}
+    # H8 lead time: paired lead on events both alarms detected; false alarms/day unchanged
+    - {id: H8.1, family: qhgb_q20, vs: hgb, metric: lead_paired, h: 30, predict: winner}
+    - {id: H8.2, family: qhgb_q20, vs: hgb, metric: lead_paired, h: 60, predict: winner}
+    - {id: H8.3, family: qhgb_q20, vs: gbt, metric: lead_paired, h: 30, predict: winner}
+    - {id: H8.4, family: qhgb_q20, vs: gbt, metric: lead_paired, h: 60, predict: winner}
+    - {id: H8.5, family: qhgb_q20, vs: logistic, metric: lead_paired, h: 30, predict: winner}
+    - {id: H8.6, family: qhgb_q20, vs: logistic, metric: lead_paired, h: 60, predict: winner}
+    - {id: H8.7, family: qhgb_q20, vs: rf, metric: lead_paired, h: 30, predict: winner}
+    - {id: H8.8, family: qhgb_q20, vs: rf, metric: lead_paired, h: 60, predict: winner}
+    - {id: H8.9, family: qhgb_q20, vs: hgb, metric: false_alarms_per_day, h: 30, predict: loser}
+    - {id: H8.10, family: qhgb_q20, vs: hgb, metric: false_alarms_per_day, h: 60, predict: loser}
+    # H9 alarm follows ranking at a fixed false-alarm budget
+    - {id: H9.1, family: logistic, vs: hgb, metric: sensitivity, h: 30, predict: loser}
+    - {id: H9.2, family: logistic, vs: hgb, metric: sensitivity, h: 60, predict: loser}
+    - {id: H9.3, family: rf, vs: hgb, metric: sensitivity, h: 30, predict: indistinguishable}
+    - {id: H9.4, family: rf, vs: hgb, metric: sensitivity, h: 60, predict: indistinguishable}
+    - {id: H9.5, family: gbt, vs: hgb, metric: sensitivity, h: 30, predict: indistinguishable}
+    - {id: H9.6, family: gbt, vs: hgb, metric: sensitivity, h: 60, predict: indistinguishable}
+    - {id: H9.7, family: logistic, vs: hgb, metric: false_alarms_per_day, h: 30, predict: indistinguishable}
+    - {id: H9.8, family: logistic, vs: hgb, metric: false_alarms_per_day, h: 60, predict: indistinguishable}
+    - {id: H9.9, family: rf, vs: hgb, metric: false_alarms_per_day, h: 30, predict: indistinguishable}
+    - {id: H9.10, family: rf, vs: hgb, metric: false_alarms_per_day, h: 60, predict: indistinguishable}
+    - {id: H9.11, family: gbt, vs: hgb, metric: false_alarms_per_day, h: 30, predict: indistinguishable}
+    - {id: H9.12, family: gbt, vs: hgb, metric: false_alarms_per_day, h: 60, predict: indistinguishable}
+  hypotheses:
+    H1: [H1.1, H1.2, H1.3]
+    H2: [H2.1, H2.2, H2.3, H2.4, H2.5, H2.6]
+    H3: [H3.1, H3.2, H3.3, H3.4, H3.5, H3.6, H3.7, H3.8, H3.9, H3.10]
+    H4: [H4.1, H4.2, H4.3, H4.4, H4.5, H4.6]
+    H5: [H5.1, H5.2, H5.3, H5.4, H4.3, H4.4, H5.5, H5.6, H5.7, H5.8]
+    H6: [H6.1, H6.2]
+    H7: [H7.1, H7.2, H7.3, H7.4, H7.5, H7.6, H7.7, H7.8, H7.9, H7.10, H7.11, H7.12]
+    H8: [H8.1, H8.2, H8.3, H8.4, H8.5, H8.6, H8.7, H8.8, H8.9, H8.10]
+    H9: [H9.1, H9.2, H9.3, H9.4, H9.5, H9.6, H9.7, H9.8, H9.9, H9.10, H9.11, H9.12]
+
+findings:
+  # Finding cards (v1.1/findings-cards; docs/plans/v1.1-findings-cards.md). Read from the
+  # aggregate result files only (summary.json, metrics.json, battery_summary.json,
+  # verdicts.csv, config snapshots); never scores/events parquet or raw readings.
+  out_dir: docs/findings
+  min_bin_count: 10             # a binned chart needs >= 10 rows or events in every bin
+  stated_in:                    # every rendered number must already be stated here
+    - README.md
+    - docs/plans/v1.1-lopo-cv-results.md
+    - docs/plans/v1.1-model-battery-results.md
+    - docs/plans/v1.1-lgbm-cleanup-results.md
+  battery: artifacts/lc_battery/lopo
+  runs:
+    gbt_60: artifacts/lc_all_gbt
+    gbt_30: artifacts/lc_all_gbt_h30
+    hgb_60: artifacts/lc_all_hgb
+    hgb_30: artifacts/lc_all_hgb_h30
+  forecast_run: gbt_60          # the run with every forecast regressor
+  ablation:                     # a / b hold the two-horizon verdict (the 30-min roots)
+    a: artifacts/lc_abl_a_hgb_h30
+    b: artifacts/lc_abl_b_hgb_h30
+    a_60: artifacts/lc_abl_a_hgb    # 60-min fold deltas, chart only
+    b_60: artifacts/lc_abl_b_hgb
+
+sim:
+  # T2DM patient simulator (v2.0/t2dm-simulator; docs/plans/v2.0-t2dm-simulator.md).
+  # `cgm simulate --out DIR` writes DIR/stitched.parquet (CANONICAL_COLUMNS only) and
+  # DIR/sim_metadata.json. Simulated data validates the pipeline, never clinical skill; every
+  # output names its preset. Latent truth (plasma glucose, drug states, true carbs) stays
+  # in memory. Patient k draws from SeedSequence(seed, spawn_key=(0,)) child k, so it is
+  # the same patient whatever n_patients is; calibration uses spawn_key=(1,) (disjoint).
+  seed: 20261116
+  preset: realistic             # realistic | enriched
+  n_patients: 9                 # ids s01..s09, disjoint from BrisT1D
+  days: 90
+  burn_in_days: 3               # simulated, not emitted
+  dt_min: 1.0                   # forward Euler step; rate x dt <= physiology.max_rate_dt
+  out_dir: data/sim/realistic   # git-ignored, regenerable from the seed
+  presets:
+    # Regimens are assigned from a 10-slot cycle indexed by k mod 10 (slot j takes the
+    # regimen with the largest share*j - count so far, ties in listed order). At n = 9 the
+    # realistic cycle gives met 3, met_su 2, basal 2, basal_bolus 2; actual counts are
+    # written to the metadata. Targets: CGM hypo events per patient-week (alarm-scorer event
+    # rule, eval.lopo.hypo_level_counts); l1 = l0 - l2-nadir events.
+    realistic:
+      regimen_mix: {met: 0.3, met_su: 0.2, basal: 0.3, basal_bolus: 0.2}
+      targets_per_week: {l0: 0.30, l2: 0.04}
+    # NOT CALIBRATED: gate failed 2026-11-26, see docs/plans/v2.0-t2dm-simulator-results.md
+    # ("Enriched dropped"). Not calibrated, emitted or reported in v2.0/t2dm-simulator;
+    # the block and the calibration code are kept for a later item.
+    enriched:                   # pipeline validation only: every LOPO fold clears 10 l1 / l2
+      regimen_mix: {met_su: 0.3, basal: 0.35, basal_bolus: 0.35}
+      targets_per_week: {l0: 3.5, l2: 1.4}
+  calibration:
+    # Alternating bisection with common random numbers: K1 -> l0 target, K2 -> l2 target.
+    # A target not reachable inside the bounds stops at the bound and is reported as
+    # reached: false with the closest rate. Bounds are never widened after a miss.
+    n_patients: 18
+    days: 28
+    rounds: 3
+    iterations: 8
+    k1_bounds: [0.0, 0.6]
+    k2_bounds_min: [5.0, 120.0]
+    tolerance_rel: 0.2          # |achieved - target| <= max(rel * target, abs)
+    tolerance_abs_per_week: 0.03
+  knobs:
+    # null = calibrated for the preset. K1: per planned, not-skipped meal, the probability
+    # that only U(behaviour.shortfall_fraction) of the planned carbs is eaten (dose and log
+    # use the planned carbs). K2: median per-episode rescue delay (lognormal).
+    intake_shortfall_p: null
+    rescue_delay_median_min: null
+  behaviour:
+    meal_times_min: {breakfast: 450, lunch: 750, snack: 930, dinner: 1140}
+    meal_carbs_g: {breakfast: 45, lunch: 60, snack: 20, dinner: 70}
+    meal_skip_p: {breakfast: 0.08, lunch: 0.10, snack: 0.0, dinner: 0.03}
+    snack_p: 0.35
+    meal_shift_sd_min: 45
+    meal_jitter_sd_min: 30
+    carbs_cv_between: 0.25
+    carbs_cv_day: 0.30
+    shortfall_fraction: [0.2, 0.6]
+    # unlogged causes, non-zero on purpose: a simulator where every hypo follows a logged
+    # cause would flatter the classifier
+    meal_unlogged_p: 0.15
+    unlogged_meal_bolus_p: 0.5
+    carb_error_log_mean: -0.10  # logged = planned * exp(N(mean, sd))
+    carb_error_log_sd: 0.25
+    exercise_per_week: 2.0      # never in the frame (hr / steps stay NaN)
+    exercise_duration_min: [30, 60]
+    exercise_intensity: [0.5, 1.0]
+    dose_omitted_p: 0.03
+    dose_unlogged_p: 0.05
+    basal_time_min: 1320        # injection time (step-0 decision)
+    # pen: one logged entry at injection (the v2.0/t2dm-simulator convention, kept here for
+    # cgm simulate and its tests). spread_24h: dose / 288 per 5-min slot over the next 24 h,
+    # pump-like as in BrisT1D (datasets.sim_t2dm selects it; v2.0/dataset-option Part C).
+    # Latent absorption is identical either way; metadata insulin_entries keep the pen entry.
+    basal_log: pen
+    basal_shift_sd_min: 60
+    basal_jitter_sd_min: 30
+    prebolus_min: [0, 15]
+    metformin_with_basal_p: 0.8
+    metformin_with_basal_bolus_p: 0.5
+    # clinical preprandial target 80-130 (assumption (unverified: ADA Standards of Care));
+    # the draw sits above it for real-world under-titration
+    fpg_target_mgdl: {median: 120, cv: 0.10, lo: 100, hi: 150}
+    titration_aggressiveness: {median: 1.0, cv: 0.08, lo: 0.85, hi: 1.3}
+    icr_rule: 500
+    icr_bounds_g_per_u: [5, 25]
+    basal_share_of_tdd: 0.5
+    # treat-to-target stops here; a capped patient stays above its fasting target and is
+    # flagged in the metadata. Assumption (unverified: ADA Standards of Care, section 9).
+    basal_max_u_per_kg: 0.5
+    rescue_threshold_mgdl: 70
+    rescue_asleep_threshold_mgdl: 54
+    sleep_window_min: [1380, 420]
+    rescue_carbs_g: 15
+    rescue_repeat_min: 15
+    rescue_delay_cv: 0.6
+    rescue_logged_p: 0.5
+    # Lever 1 (v2.0/dataset-option), off in this baseline block; datasets.sim_t2dm turns it on.
+    # Pre-registered (results doc section 3): 2 rescue episodes within 7 days -> breakfast SU
+    # dose 1.0 -> 0.5 -> 0 from the next day; the count restarts after a step; no
+    # re-escalation. Assumption (unverified: ADA Standards of Care, section 6; ADA/EASD 2022
+    # consensus: reduce or stop the sulfonylurea with hypoglycaemia); 2-in-7 and the half step:
+    # assumption (unverified: clinical practice, no source).
+    su_deescalation:
+      enabled: false
+      min_episodes: 2
+      window_days: 7
+      steps: [0.5, 0.0]
+  physiology:
+    # Sources and "assumption (unverified: ...)" labels: the plan doc, section 2.
+    bw_kg: {kind: normal, median: 90, sd: 15, lo: 60, hi: 140}
+    # REFITTED 2026-11-26 after the Km0 correction (the only refit; first fit kept in the
+    # results doc). artifacts/sim_identification_refit/fit.json: loss 251.7 at the
+    # start values -> 26.2, 317 evaluations, no theta at a bound. s_si 1.1214,
+    # i_max 178.167, k_beta 266.46, tau_y 65.6338, vg 3.37182 (> 2.5: structural
+    # stand-in for the missing tissue compartment, not physiological).
+    # Residuals start -> fit (C1 held out):
+    # B1 +9.32->+1.88, B2 +9.75->-2.02, B3 -6.14->-3.08, B4 -1.98->+0.09, B5 +0.88->-0.04
+    # B6 +3.62->+2.09, B7 +3.50->+1.36, C1 -3.58->-2.73, R1 -1.45->-1.69
+    vg_dl_per_kg: {median: 3.37182}  # fitted (was 1.6)
+    # M1 failure, mechanism change (2026-11-16, before any cohort run; plan doc): SG*G as
+    # total uptake was replaced by a constant insulin-independent uptake Uii (= Fcns) and
+    # EGP = max(0, kp1 - kp2*G - kp3*Id) (UVA/Padova form), Id = plasma insulin delayed
+    # first-order at rate ki; metformin, dawn and counterregulation multiply EGP. kp1 is
+    # derived per patient so that the untreated fasting state has EGP = egp0.
+    uii_mg_per_kg_min: {median: 1.0}
+    kp2_per_min: {median: 0.0025}
+    ki_per_min: 0.0086
+    kp3: 0.008                  # approved value; not chosen by its effect on M3
+    # Round 3 (last mechanism change of this item): glucose-dependent tissue uptake
+    # Vm0*G/(Km0 + G) restores glucose effectiveness removed with SG*G in round 1. Km0 =
+    # 225.59 mg/kg, assumption (unverified: Dalla Man, Rizza & Cobelli 2007), converted at
+    # VG 1.6 dL/kg to 140.99375 mg/dL and fixed there (identification-pass correction: the
+    # fitted VG is a non-physiological stand-in for meal appearance and must not move
+    # source-derived constants). Vm0 is derived per patient as UVA/Padova does: insulin action is
+    # relative to the untreated basal insulin I_b, so at the untreated fasting state the
+    # tissue term carries the insulin-dependent uptake: Vm0 = SI * I_b * (Km0 + G_u).
+    # Identification pass, structure (a): insulin action in the UVA/Padova form
+    # (Vm0 + Vmx*X)*G/(Km0 + G), Vmx = Km0 + G_u derived per patient (no new parameter).
+    km0_mgdl: 140.99375         # 225.59 mg/kg / 1.6 dL/kg; independent of VG
+    p2_per_min: {median: 0.025}
+    n_per_min: {median: 0.14}
+    vi_l_per_kg: {median: 0.12}
+    # Joint severity draw (option a): one latent z_s per patient, correlation severity_corr;
+    # more severe = higher untreated fasting glucose, lower beta, lower SI. An insulin-regimen patient whose
+    # untreated fasting glucose is below target + margin is redrawn (severity block only)
+    # from its own params stream; redraws are counted in the metadata (target 0).
+    severity_corr: 0.6
+    severity_redraw_margin_mgdl: 20
+    max_severity_redraws: 20
+    beta_by_regimen:
+      met: {median: 0.5, cv: 0.3, lo: 0.03, hi: 0.9}
+      met_su: {median: 0.35, cv: 0.3, lo: 0.03, hi: 0.9}
+      basal: {median: 0.25, cv: 0.3, lo: 0.03, hi: 0.9}
+      basal_bolus: {median: 0.12, cv: 0.3, lo: 0.03, hi: 0.9}
+    si_by_regimen:
+      met: {median: 0.00022428, cv: 0.4}  # fitted: 2.0e-4 x s_si
+      met_su: {median: 0.000190638, cv: 0.4}  # fitted: 1.7e-4 x s_si
+      basal: {median: 0.000156996, cv: 0.4}  # fitted: 1.4e-4 x s_si
+      basal_bolus: {median: 0.000123354, cv: 0.4}  # fitted: 1.1e-4 x s_si
+    # Severity variable (round 2, candidate B): the untreated fasting glucose is drawn
+    # jointly with beta and SI; egp0 is derived from the fasting balance (EGP = Uii +
+    # SI*I*G + renal), as UVA/Padova derives basal fluxes from the basal state. 126 =
+    # diagnostic fasting threshold, assumption (unverified: ADA criteria).
+    g_untreated_by_regimen:
+      met: {median: 150, cv: 0.15, lo: 126, hi: 350}
+      met_su: {median: 170, cv: 0.15, lo: 126, hi: 350}
+      basal: {median: 230, cv: 0.15, lo: 126, hi: 350}
+      basal_bolus: {median: 250, cv: 0.15, lo: 126, hi: 350}
+    i_max_uu_ml: 178.167  # fitted (was 100)
+    k_beta_mgdl: 266.46  # fitted (was 150)
+    hill: 3
+    tau_y_min: 65.6338  # fitted (was 15)
+    f_su: 0.25
+    su_ka_tau_min: 90
+    su_half_life_h: {median: 9, cv: 0.25}
+    m_met: {median: 0.24, cv: 0.15, lo: 0.15, hi: 0.30}
+    a_dawn: {median: 0.15, cv: 0.4, lo: 0.0, hi: 0.3}
+    dawn_center_min: 300
+    dawn_sd_min: 90
+    c_cr: 2.0
+    g_cr_mgdl: 70
+    k_r_per_min: 0.0005
+    g_r_mgdl: 180
+    a_g: 0.8
+    tau_g_min: {median: 40, cv: 0.25, lo: 20, hi: 90}
+    tau_i_min: 55
+    tau_b_h: 5
+    e_ex: 1.0
+    s_ex: 0.5
+    tau_ex_min: 120
+    max_rate_dt: 0.3
+    g_floor_mgdl: 10
+  sensor:
+    # One clip range for every simulated sensor: 2.2-22.2 mmol/L (config.SIM_CLIP_MMOL),
+    # then 0.1 mmol/L quantization, as BrisT1D after conversion.
+    tau_s_min: {median: 7, cv: 0.3, lo: 4, hi: 12}
+    noise_phi: 0.7
+    noise_abs_mgdl: 4.0
+    noise_rel: 0.05
+    gain_sd: 0.04
+    offset_sd_mgdl: 4.0
+    drift_sd: 0.02
+    wear_days: {5: 10, 15: 14}  # sessions start with the burn-in; first change at wear - burn_in
+    warmup_min: {5: 120, 15: 60}
+    dropout_rate_per_day: 0.5
+    dropout_median_min: 20
+    dropout_log_sd: 1.0
+    single_missing_p: 0.01
+    fifteen_min_every: 3        # patient k (0-based) is 15-min if k % 3 == 2
+  coverage_gate:
+    # Event-coverage gate (v2.0/dataset-option), PRE-REGISTERED 2026-11-26 before any simulator
+    # change or simulated model run; docs/plans/v2.0-dataset-option-results.md section 1.
+    # Evaluated once on the emitted cohort's CGM frame (no model). Fail -> stop and ask.
+    min_events_per_patient: 10  # G1: = battery level_min_test_events = min_calib_events
+    min_patients: 5             # G1: = battery level_min_eligible_folds
+    max_patient_share: 0.4      # G2: largest single-patient share of l0 events
+    horizon_min: 60             # G3 rows
+    min_fit_events: 20          # G3: every LOPO fold's fit period and the fixed split's train fit
+    min_fit_positive_rows: 100  # G3: 2 x min_samples_leaf / min_child_samples (50)
+  identification:
+    # Identification pass (docs/plans/v2.0-t2dm-simulator-identification.md, pre-registered
+    # 2026-11-26 before any fitting). Five global parameters are fitted once with
+    # Nelder-Mead on log theta against the train targets, on a fitting cohort with seed
+    # purpose IDENTIFY = 2 (disjoint from emitted 0 and calibration 1). The fidelity card and
+    # the M-checks stay held out. Loss = sum r^2 over role: train targets (B1-B7, R1).
+    # C1 is role: holdout. At the probes' best value r ~ -3.5 (r^2 ~ 12), more than the
+    # other eight together, and it pulls against R1. It is scored after the fit and
+    # reported with its residual.
+    n_per_regimen: 12           # E1: 12 met + 12 met_su; E2: 12 basal + 12 basal_bolus; E3: those 12 basal_bolus
+    targets:
+      B1: {value: 162, sigma: 0.10, scale: log, role: train, experiment: E1,
+           source: "Basu 2009, peak glucose rise above fasting, 18.1 - 9.1 mmol/L"}
+      B2: {value: 84, sigma: 0.10, scale: log, role: train, experiment: E1,
+           source: "Basu 2009, mean 6-h glucose increment, 1671 mmol/L*min / 360"}
+      B3: {value: 6.5, sigma: 0.20, scale: log, role: train, experiment: E1,
+           source: "Basu 2009, insulin peak / fasting, 382 / 59 pmol/L"}
+      B4: {value: 156, sigma: 16, scale: linear, role: train, experiment: E1,
+           source: "Basu 2009, insulin peak time, min"}
+      B5: {value: 0.27, sigma: 0.05, scale: linear, role: train, experiment: E1,
+           source: "Basu 2009, share of the 6-h insulin increment in the first 2 h, 21 / 79"}
+      B6: {value: 45.9, sigma: 4.6, scale: linear, role: train, experiment: E1,
+           source: "Basu 2009, EGP suppression 0-3 h mean, % (SEM 1.8, floored at 10 %)"}
+      B7: {value: 9.8, sigma: 0.25, scale: log, role: train, experiment: E1,
+           source: "Basu 2009, fasting insulin 59 pmol/L / 6.0 (factor 6.0 is an assumption)"}
+      R1: {value: 0.0059, sigma: 0.15, scale: log, role: train, experiment: E2,
+           source: "Riddle 2003 glargine arm, 0.48 U/kg / (198 - 117) mg/dL"}
+      C1: {value: 1800, sigma: 0.35, scale: log, role: holdout, experiment: E3,
+           source: "assumption (unverified: 1800 rule, Walsh & Roberts, Pumping Insulin)"}
+    theta:                      # bounds are pre-registered; never widened after the fit
+      s_si: {start: 1.0, lo: 0.5, hi: 4.0}      # multiplies every si_by_regimen median
+      i_max: {start: 100, lo: 50, hi: 300}      # physiology.i_max_uu_ml
+      k_beta: {start: 150, lo: 100, hi: 400}    # physiology.k_beta_mgdl
+      tau_y: {start: 15, lo: 5, hi: 120}        # physiology.tau_y_min
+      vg: {start: 1.6, lo: 1.2, hi: 4.0}        # physiology.vg_dl_per_kg median
+    # pre-fit SI medians (physiology.si_by_regimen before the fit); s_si multiplies these
+    si_base_by_regimen: {met: 2.0e-4, met_su: 1.7e-4, basal: 1.4e-4, basal_bolus: 1.1e-4}
+    e1_glucose_g_per_kg: 1.2
+    e1_gut_tau_min: 25          # Basu's meal Ra peaks at 20-30 min
+    e1_hours: 6
+    # Basu 2009 T2DM fasting glucose 9.1 +- 0.7 mmol/L, "means +- SEM", n = 14:
+    # SD = 0.7 * sqrt(14) = 2.62 mmol/L. x 18.0182 -> 164.0 +- 47.2 mg/dL (116.8-211.2).
+    e1_fpg_window: {mean_mgdl: 164.0, sd_mgdl: 47.2,
+                    label: "derived from SEM (Basu 2009: 9.1 +- 0.7 mmol/L, SEM, n = 14)"}
+    e2_inclusion_fpg_mgdl: 140  # Riddle's inclusion FPG
+    e2_target_fpg_mgdl: 117     # Riddle's glargine-arm endpoint FPG
+    e3_basal_time_min: 1320     # daily basal at 22:00
+    e3_dose_u: 1.0
+    e3_dose_minute: 1620        # day-1 03:00
+    e3_window_h: 6
+    simplex_step: 0.1
+    xatol: 1.0e-3
+    fatol: 1.0e-3
+    maxfev: 600
+    # Pre-registered reading: a fitted VG above 2.5 dL/kg is a "structural stand-in for the
+    # missing tissue compartment, not physiological". Meal and rescue Ra scale with 1/VG,
+    # insulin action does not.
+    vg_structural_above: 2.5
+
+demo:
+  # Static demo page (v2.0/public-demo; `cgm demo-page`, `make demo`). Read on its own, never
+  # part of a run's config, so no run snapshot changes. Simulated data only: every fold must be
+  # recorded public (the app's public guard). The patient is chosen by the rule fixed in the
+  # plan: most plasma-confirmed l0 events in the cohort's coverage_gate.json, ties to the
+  # lowest id. A simulator change rebuilds with `make demo`; no code change.
+  dataset: sim_t2dm
+  runs:                         # classifier horizon -> run root; fold = <root>/lopo/fold_<pid>
+    60: artifacts/sim_t2dm/demo_gbt
+    30: artifacts/sim_t2dm/demo_gbt_h30
+  forecast_model: gbt_reg       # the v1.1-lopo-cv default (K = 1); weighted variants failed their caps
+  forecast_run: 60              # this root's fold supplies the 30- and 60-min forecasts
+  out_dir: docs/demo
+  # Quote the BrisT1D-Open aggregates (gbt, 60 min, by sensor rate) on the page. On since
+  # v2.1: rule 7 lets Open results go public as aggregates with attribution (CC BY 4.0); the
+  # Kaggle copy is "for competition use only" and none of its results appear.
+  brist1d_headline: true
+  headline_json: docs/public/open_headline.json

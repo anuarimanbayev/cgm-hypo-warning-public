@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  --surface: #ffffff; --plane: #f9f9f9; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2;
+  --glucose: #257de0; --risk-30: #f47230; --risk-60: #00b894;
+  --critical: #dc3c3d; --band: rgba(37, 125, 224, 0.07); --label-bg: #fff4d6; --label-edge: #f2a600;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #191919; --plane: #0b0b0b; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747;
+    --glucose: #338ced; --risk-30: #e76624; --risk-60: #00a888;
+    --critical: #dc3c3d; --band: rgba(51, 140, 237, 0.10); --label-bg: #2e2510; --label-edge: #d28e05;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.35rem; margin: 0.2em 0 0.4em; }
+h2 { font-size: 1.05rem; margin: 1.4em 0 0.4em; }
+.label { background: var(--label-bg); border-left: 4px solid var(--label-edge); padding: 10px 12px;
+  border-radius: 4px; font-weight: 600; }
+.card { background: var(--surface); border-radius: 8px; padding: 12px; margin-top: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.controls input[type=range] { flex: 1 1 100%; width: 100%; accent-color: var(--glucose); }
+button, select { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--axis);
+  background: var(--surface); color: var(--ink); cursor: pointer; }
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;
+  margin-top: 10px; }
+.readouts div { background: var(--plane); border-radius: 6px; padding: 6px 10px; }
+.readouts b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.readouts span { color: var(--ink-2); font-size: 0.85rem; }
+.alarm-on { color: var(--critical); }
+#chart { display: block; width: 100%; touch-action: pan-y; }
+#chart text { fill: var(--ink-2); font-size: 11px; }
+#chart .direct { font-size: 11px; font-weight: 600; }
+.caption { color: var(--ink-2); font-size: 0.9rem; margin-top: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-2); font-size: 0.85rem; margin-top: 6px; }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+.headline { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.headline th, .headline td { padding: 6px 8px; border-bottom: 1px solid var(--plane); text-align: right; }
+.headline th:first-child { text-align: left; }
+.headline tr:first-child th { color: var(--ink-2); font-weight: normal; font-size: 0.85rem; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--axis); border-radius: 6px; padding: 6px 8px; font-size: 0.8rem; display: none;
+  font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+a { color: var(--glucose); }
+footer { color: var(--ink-2); font-size: 0.85rem; margin: 24px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>CGM hypoglycemia early-warning</h1>
+<p class="label" id="label">__LABEL__</p>
+<p>Replay of simulated patient <b>__PATIENT__</b>, whom the model never trained on. Cohort: __DATASET__.
+At every reading the model gives the probability that glucose drops below 70 mg/dL within the
+next 30 and the next 60 minutes, and an alarm fires when that probability reaches its threshold.
+The chart shows only readings up to the cursor; switch on <i>reveal the next hour</i> to see what happened.</p>
+
+<section class="card" aria-label="replay">
+  <div class="controls">
+    <input type="range" id="scrub" min="0" max="0" step="1" value="0" aria-label="time cursor">
+    <button id="prev-low" type="button">◀ previous low</button>
+    <button id="next-low" type="button">next low ▶</button>
+    <button id="next-alarm" type="button">next alarm ▶</button>
+    <label>history <select id="hist">
+      <option value="180">3 h</option><option value="360" selected>6 h</option><option value="720">12 h</option>
+    </select></label>
+    <label><input type="checkbox" id="reveal"> reveal the next hour</label>
+  </div>
+  <div class="readouts" aria-live="polite">
+    <div><span>time</span><b id="now-time">–</b></div>
+    <div><span>glucose now</span><b id="now-glucose">–</b></div>
+    <div><span>P(low) in 30 min</span><b id="now-risk-30">–</b></div>
+    <div><span>P(low) in 60 min</span><b id="now-risk-60">–</b></div>
+    <div><span>forecast (__FORECAST_MODEL__)</span><b id="now-forecast">–</b></div>
+    <div><span>what happened next</span><b id="now-next">hidden</b></div>
+  </div>
+  <svg id="chart" role="img" aria-label="glucose and hypoglycemia risk up to the cursor"></svg>
+  <div class="legend">
+    <span><i style="background:var(--glucose)"></i>glucose (mg/dL)</span>
+    <span><i style="background:var(--risk-30)"></i>P(low) in 30 min</span>
+    <span><i style="background:var(--risk-60)"></i>P(low) in 60 min</span>
+    <span><i style="background:var(--critical)"></i>alarm on</span>
+    <span>▼ insulin ≥ 0.5 U · ■ carbs · ○ forecast at +30 / +60 min</span>
+  </div>
+  <p class="caption">__LABEL__ Dashed lines in the risk panel are each horizon's alarm threshold, as stored with the run: <span id="thr-note"></span></p>
+</section>
+
+<h2>Results on real patients</h2>
+__HEADLINE_BLOCK__
+
+<footer>Built by <code>cgm demo-page</code> from the simulated patient's leave-one-patient-out
+fold. Simulated data only: real BrisT1D data is never redistributed. Times are synthetic.
+The real-patient numbers, if shown, are BrisT1D-Open aggregates (CC BY 4.0).</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var M = D.meta, S = D.series, R = M.rounding, n = M.n;
+  var NS = "http://www.w3.org/2000/svg";
+  function scaleBack(v, d) { return v === null ? null : v / Math.pow(10, d); }
+
+  // decode the columnar series
+  var t = new Array(n), g = new Array(n), acc = 0;
+  for (var i = 0; i < n; i++) { acc += S.dt[i]; t[i] = acc; g[i] = scaleBack(S.glucose[i], R.glucose_mgdl); }
+  var p = {}, alarm = {}, fc = {};
+  [30, 60].forEach(function (h) {
+    p[h] = S["p_" + h].map(function (v) { return scaleBack(v, R.p_cal); });
+    alarm[h] = S["alarm_" + h];
+    fc[h] = S["forecast_" + h].map(function (v) { return scaleBack(v, R.forecast); });
+  });
+  var ins = S.insulin.map(function (e) { return [e[0], e[1] / Math.pow(10, R.insulin_units)]; });
+  var carb = S.carbs.map(function (e) { return [e[0], e[1] / Math.pow(10, R.carbs_g)]; });
+  var gap = 2 * M.sampling_min;
+  var HYPO = M.hypo_mgdl;
+
+  // low events (a reading below 70 after one at or above it) and alarm onsets (60 min)
+  var lows = [], onsets = [];
+  for (var k = 0; k < n; k++) {
+    if (g[k] !== null && g[k] < HYPO && (k === 0 || g[k - 1] === null || g[k - 1] >= HYPO || t[k] - t[k - 1] > gap)) lows.push(k);
+    if (alarm[60][k] === 1 && (k === 0 || alarm[60][k - 1] !== 1)) onsets.push(k);
+  }
+  function idxAt(minute) { // last index with t <= minute
+    var lo = 0, hi = n - 1;
+    if (minute < t[0]) return 0;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (t[mid] <= minute) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
+  function clock(k) {
+    var m = t[k] + M.clock_offset_min, day = Math.floor(m / 1440), r = ((m % 1440) + 1440) % 1440;
+    return "day " + (day + 1) + ", " + String(Math.floor(r / 60)).padStart(2, "0") + ":" + String(r % 60).padStart(2, "0");
+  }
+  function pct(v) { return v === null ? "–" : (100 * v).toFixed(1) + " %"; }
+  function word(v, h) {
+    var thr = M.thresholds[String(h)].value;
+    if (v === null) return "";
+    if (v >= thr) return " ALARM";
+    if (v >= thr / 2) return " elevated";
+    return " low";
+  }
+
+  var scrub = document.getElementById("scrub"), hist = document.getElementById("hist"),
+      reveal = document.getElementById("reveal"), svg = document.getElementById("chart"),
+      tip = document.getElementById("tip");
+  scrub.max = String(n - 1);
+  var cur = lows.length ? idxAt(t[lows[0]] - 60) : Math.min(n - 1, 72);
+  scrub.value = String(cur);
+
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) e.setAttribute(a, attrs[a]);
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  function pathFrom(ks, x, y, val) { // break the line at gaps
+    var d = "", prev = null;
+    ks.forEach(function (k) {
+      var v = val(k);
+      if (v === null) { prev = null; return; }
+      var cmd = (prev === null || t[k] - t[prev] > gap) ? "M" : "L";
+      d += cmd + x(t[k]).toFixed(1) + " " + y(v).toFixed(1);
+      prev = k;
+    });
+    return d;
+  }
+
+  var layout = {};
+  function draw() {
+    cur = +scrub.value;
+    var W = Math.max(320, svg.clientWidth || 800), small = W < 560;
+    var padL = small ? 42 : 46, padR = small ? 60 : 64, top = 10;
+    var gH = small ? 190 : 240, gap1 = 26, rH = small ? 90 : 110, aH = 22, bottom = 26;
+    var H = top + gH + gap1 + rH + 6 + aH + bottom;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("height", H);
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    var now = t[cur], hmin = +hist.value, x0 = now - hmin, x1 = now + 60;
+    var x = function (m) { return padL + (m - x0) / (x1 - x0) * (W - padL - padR); };
+    var gLo = 40, gHi = 400;
+    var yG = function (v) { v = Math.max(gLo, Math.min(gHi, v)); return top + gH - (v - gLo) / (gHi - gLo) * gH; };
+    var rTop = top + gH + gap1;
+    var yR = function (v) { return rTop + rH - v * rH; };
+    var aTop = rTop + rH + 6;
+    layout = { x0: x0, x1: x1, x: x, padL: padL, padR: padR, W: W, top: top, bottom: aTop + aH };
+
+    // panel grids and reference lines
+    el("rect", { x: x(Math.max(x0, x0)), y: yG(180), width: x(x1) - x(x0), height: yG(HYPO) - yG(180), fill: "var(--band)" });
+    [70, 180, 250, 300, 350].forEach(function (v) {
+      el("line", { x1: padL, x2: W - padR, y1: yG(v), y2: yG(v), stroke: "var(--grid)", "stroke-width": 1 });
+      var tx = el("text", { x: padL - 4, y: yG(v) + 4, "text-anchor": "end" }); tx.textContent = v;
+    });
+    el("line", { x1: padL, x2: W - padR, y1: yG(HYPO), y2: yG(HYPO), stroke: "var(--critical)", "stroke-width": 1.5, "stroke-dasharray": "5 4" });
+    var tHypo = el("text", { x: W - padR + 4, y: yG(HYPO) + 4 }); tHypo.textContent = "70 mg/dL";
+    [0, 0.5, 1].forEach(function (v) {
+      el("line", { x1: padL, x2: W - padR, y1: yR(v), y2: yR(v), stroke: "var(--grid)", "stroke-width": 1 });
+      var tx = el("text", { x: padL - 4, y: yR(v) + 4, "text-anchor": "end" }); tx.textContent = v === 0.5 ? "50 %" : (v * 100) + " %";
+    });
+    var lg = el("text", { x: padL, y: top + 2, dy: "0.7em" }); lg.textContent = "glucose, mg/dL";
+    var lr = el("text", { x: padL, y: rTop - 6 }); lr.textContent = "P(glucose < 70 mg/dL within the horizon)";
+
+    // x ticks: every hour, relative to now
+    for (var hr = -Math.floor(hmin / 60); hr <= 1; hr++) {
+      var xm = x(now + 60 * hr);
+      el("line", { x1: xm, x2: xm, y1: top, y2: aTop + aH, stroke: "var(--grid)", "stroke-width": 1 });
+      var tx = el("text", { x: xm, y: aTop + aH + 16, "text-anchor": "middle" });
+      tx.textContent = hr === 0 ? "now" : (hr > 0 ? "+" : "") + hr + " h";
+    }
+
+    var lo = idxAt(x0), past = [], future = [];
+    for (var k = lo; k < n && t[k] <= x1; k++) { if (t[k] < x0) continue; (t[k] <= now ? past : future).push(k); }
+
+    // revealed future glucose
+    if (reveal.checked && future.length) {
+      el("path", { d: pathFrom([cur].concat(future), x, yG, function (k) { return g[k]; }), fill: "none",
+        stroke: "var(--ink-2)", "stroke-width": 2, "stroke-dasharray": "2 4", "class": "future" });
+    }
+    // past glucose
+    el("path", { d: pathFrom(past, x, yG, function (k) { return g[k]; }), fill: "none", stroke: "var(--glucose)",
+      "stroke-width": 2, "stroke-linejoin": "round", "class": "glucose" });
+    // insulin and carbs marks
+    // doses of 0.5 U or more, as in the Streamlit app (the basal log is spread over every slot)
+    ins.forEach(function (e) { var k = e[0]; if (e[1] < 0.5 || t[k] < x0 || t[k] > now) return;
+      var cx = x(t[k]), cy = yG(gLo) - 4;
+      el("path", { d: "M" + (cx - 5) + " " + (cy - 8) + "L" + (cx + 5) + " " + (cy - 8) + "L" + cx + " " + cy + "Z", fill: "var(--ink-2)" })
+        .appendChild(document.createElementNS(NS, "title")).textContent = "insulin " + e[1].toFixed(2) + " U"; });
+    carb.forEach(function (e) { var k = e[0]; if (t[k] < x0 || t[k] > now) return;
+      var cx = x(t[k]), cy = yG(gHi) + 4;
+      el("rect", { x: cx - 4, y: cy, width: 8, height: 8, rx: 1, fill: "var(--ink-2)" })
+        .appendChild(document.createElementNS(NS, "title")).textContent = "carbs " + e[1].toFixed(0) + " g"; });
+    // forecast at the cursor
+    [30, 60].forEach(function (h) {
+      var f = fc[h][cur]; if (f === null || g[cur] === null) return;
+      el("line", { x1: x(now), y1: yG(g[cur]), x2: x(now + h), y2: yG(f), stroke: "var(--glucose)", "stroke-width": 1, "stroke-dasharray": "3 3", "class": "forecast" });
+      el("circle", { cx: x(now + h), cy: yG(f), r: 5, fill: "var(--surface)", stroke: "var(--glucose)", "stroke-width": 2, "class": "forecast" });
+    });
+
+    // risk lines, thresholds, direct labels
+    [30, 60].forEach(function (h) {
+      var col = h === 30 ? "var(--risk-30)" : "var(--risk-60)";
+      var thr = M.thresholds[String(h)].value;
+      el("line", { x1: padL, x2: x(now), y1: yR(thr), y2: yR(thr), stroke: col, "stroke-width": 1, "stroke-dasharray": "4 4" });
+      el("path", { d: pathFrom(past, x, yR, function (k) { return p[h][k]; }), fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round", "class": "risk" });
+    });
+    // direct labels at the cursor, pushed apart when the two risks are close
+    var ly = {};
+    [30, 60].forEach(function (h) { if (p[h][cur] !== null) ly[h] = yR(p[h][cur]); });
+    if (ly[30] !== undefined && ly[60] !== undefined && Math.abs(ly[30] - ly[60]) < 14) {
+      var mid = (ly[30] + ly[60]) / 2, up = ly[30] <= ly[60] ? 30 : 60;
+      ly[up] = mid - 7; ly[up === 30 ? 60 : 30] = mid + 7;
+    }
+    [30, 60].forEach(function (h) {
+      if (ly[h] === undefined) return;
+      var yy = Math.max(rTop + 6, Math.min(rTop + rH - 2, ly[h]));
+      el("line", { x1: x(now) + 4, x2: x(now) + 14, y1: yy, y2: yy, stroke: h === 30 ? "var(--risk-30)" : "var(--risk-60)", "stroke-width": 3 });
+      var lab = el("text", { x: x(now) + 17, y: yy + 4, "class": "direct" });
+      lab.textContent = h + " min";
+    });
+    // alarm strips
+    [[60, aTop], [30, aTop + aH / 2]].forEach(function (row) {
+      var h = row[0], y0 = row[1];
+      var st = el("text", { x: W - padR + 4, y: y0 + 9 }); st.textContent = "alarm " + h;
+      var runStart = null;
+      for (var j = 0; j <= past.length; j++) {
+        var k = past[j], on = j < past.length && alarm[h][k] === 1;
+        if (on && runStart === null) runStart = k;
+        if (!on && runStart !== null) {
+          var endK = past[j - 1];
+          el("rect", { x: x(t[runStart]) - 1, y: y0 + 1, width: Math.max(2, x(t[endK]) - x(t[runStart]) + 2), height: aH / 2 - 2, rx: 2, fill: "var(--critical)" });
+          runStart = null;
+        }
+      }
+    });
+    // now line
+    el("line", { x1: x(now), x2: x(now), y1: top, y2: aTop + aH, stroke: "var(--ink)", "stroke-width": 1 });
+
+    // readouts
+    document.getElementById("now-time").textContent = clock(cur);
+    document.getElementById("now-glucose").textContent = g[cur] === null ? "–" : g[cur].toFixed(0) + " mg/dL";
+    [30, 60].forEach(function (h) {
+      var b = document.getElementById("now-risk-" + h), v = p[h][cur], w = word(v, h);
+      b.textContent = pct(v) + w;
+      b.className = w === " ALARM" ? "alarm-on" : "";
+    });
+    var fShort = fc[30][cur], fLong = fc[60][cur];
+    document.getElementById("now-forecast").textContent =
+      (fShort === null ? "–" : fShort.toFixed(0)) + " / " + (fLong === null ? "–" : fLong.toFixed(0)) + " mg/dL";
+    var nextBox = document.getElementById("now-next");
+    if (!reveal.checked) { nextBox.textContent = "hidden"; nextBox.className = ""; }
+    else {
+      var mn = null;
+      for (var q = cur + 1; q < n && t[q] <= now + 60; q++) if (g[q] !== null && (mn === null || g[q] < mn)) mn = g[q];
+      nextBox.textContent = mn === null ? "no readings" : (mn < HYPO ? "low: min " + mn.toFixed(0) : "no low: min " + mn.toFixed(0));
+      nextBox.className = mn !== null && mn < HYPO ? "alarm-on" : "";
+    }
+  }
+
+  function jump(list, dir, lead) {
+    var target = null;
+    if (dir > 0) { for (var j = 0; j < list.length; j++) { var k = idxAt(t[list[j]] - lead); if (k > cur) { target = k; break; } } }
+    else { for (var j2 = list.length - 1; j2 >= 0; j2--) { var k2 = idxAt(t[list[j2]] - lead); if (k2 < cur) { target = k2; break; } } }
+    if (target !== null) { scrub.value = String(target); reveal.checked = false; draw(); }
+  }
+  document.getElementById("next-low").addEventListener("click", function () { jump(lows, 1, 60); });
+  document.getElementById("prev-low").addEventListener("click", function () { jump(lows, -1, 60); });
+  document.getElementById("next-alarm").addEventListener("click", function () { jump(onsets, 1, 0); });
+  scrub.addEventListener("input", draw);
+  hist.addEventListener("change", draw);
+  reveal.addEventListener("change", draw);
+  window.addEventListener("resize", draw);
+
+  // hover: values at the reading nearest the pointer (past only)
+  svg.addEventListener("pointermove", function (ev) {
+    var box = svg.getBoundingClientRect(), L = layout;
+    var px = (ev.clientX - box.left) * (L.W / box.width);
+    if (px < L.padL || px > L.W - L.padR) { tip.style.display = "none"; return; }
+    var minute = L.x0 + (px - L.padL) / (L.W - L.padL - L.padR) * (L.x1 - L.x0);
+    if (minute > t[cur]) { tip.style.display = "none"; return; }
+    var k = idxAt(minute);
+    tip.innerHTML = "<b>" + clock(k) + "</b><br>glucose " + (g[k] === null ? "–" : g[k].toFixed(0) + " mg/dL") +
+      "<br>P(low) 30 min " + pct(p[30][k]) + "<br>P(low) 60 min " + pct(p[60][k]);
+    tip.style.display = "block";
+    tip.style.left = Math.min(window.innerWidth - 170, ev.clientX + 12) + "px";
+    tip.style.top = (ev.clientY + 12) + "px";
+  });
+  svg.addEventListener("pointerleave", function () { tip.style.display = "none"; });
+
+  // where each threshold came from (metrics.json), in words
+  function thrWhy(th) {
+    if (th.source === "config_fallback") {
+      return "config fallback" + (M.min_calib_events ? ": the calibration rows hold fewer than " +
+        M.min_calib_events + " low events, so the pre-registered rule could not choose one" : "");
+    }
+    if (th.source === "rule") return "chosen by the pre-registered rule on the calibration rows";
+    return th.source.replace(/_/g, " ");
+  }
+  var th30 = M.thresholds["30"], th60 = M.thresholds["60"];
+  document.getElementById("thr-note").textContent =
+    (th30.value === th60.value && th30.source === th60.source)
+      ? "30 and 60 min, " + th60.value + " (" + thrWhy(th60) + ")."
+      : "30 min, " + th30.value + " (" + thrWhy(th30) + "); 60 min, " + th60.value + " (" + thrWhy(th60) + ").";
+
+  draw();
+})();
+</script>
+</body>
+</html>

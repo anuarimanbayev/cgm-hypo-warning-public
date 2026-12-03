@@ -1,0 +1,41 @@
+# data: everything under data/ stays local. The BrisT1D Kaggle rules forbid
+# redistributing the data, so only the two empty .gitkeep placeholders are tracked.
+data/*
+!data/raw/
+!data/processed/
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# outputs
+artifacts/*
+!artifacts/.gitkeep
+
+# environments
+.venv/
+venv/
+.env
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+
+# notebooks
+.ipynb_checkpoints/
+
+# editors / os / local tool settings
+.claude/settings.local.json
+# raw full-browser screenshots; cropped copies live in docs/
+voe_pics/
+.vscode/
+.idea/
+.DS_Store
+# Windows metadata streams created when copying files in from Explorer under WSL
+*:Zone.Identifier

@@ -1,0 +1,1067 @@
+{
+ "battery": {
+  "budget_hours": {
+   "core": 1.5,
+   "total": 2.5
+  },
+  "cells": [
+   {
+    "family": "ridge",
+    "h": 30,
+    "id": "H1.1",
+    "metric": "rmse",
+    "predict": "indistinguishable",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "ridge",
+    "h": 60,
+    "id": "H1.2",
+    "metric": "rmse",
+    "predict": "loser",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "ridge",
+    "h": 60,
+    "id": "H1.3",
+    "metric": "rmse_gap_growth",
+    "predict": "winner",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "hgb",
+    "h": 30,
+    "id": "H2.1",
+    "metric": "pr_auc",
+    "predict": "winner",
+    "vs": "logistic"
+   },
+   {
+    "family": "hgb",
+    "h": 60,
+    "id": "H2.2",
+    "metric": "pr_auc",
+    "predict": "winner",
+    "vs": "logistic"
+   },
+   {
+    "family": "gbt",
+    "h": 30,
+    "id": "H2.3",
+    "metric": "pr_auc",
+    "predict": "winner",
+    "vs": "logistic"
+   },
+   {
+    "family": "gbt",
+    "h": 60,
+    "id": "H2.4",
+    "metric": "pr_auc",
+    "predict": "winner",
+    "vs": "logistic"
+   },
+   {
+    "family": "rf",
+    "h": 30,
+    "id": "H2.5",
+    "metric": "pr_auc",
+    "predict": "winner",
+    "vs": "logistic"
+   },
+   {
+    "family": "rf",
+    "h": 60,
+    "id": "H2.6",
+    "metric": "pr_auc",
+    "predict": "winner",
+    "vs": "logistic"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 30,
+    "id": "H3.1",
+    "metric": "ab_low",
+    "predict": "winner",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 60,
+    "id": "H3.2",
+    "metric": "ab_low",
+    "predict": "winner",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 30,
+    "id": "H3.3",
+    "metric": "sensitivity",
+    "predict": "winner",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 60,
+    "id": "H3.4",
+    "metric": "sensitivity",
+    "predict": "winner",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 30,
+    "id": "H3.5",
+    "metric": "false_low_per_day",
+    "predict": "loser",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 60,
+    "id": "H3.6",
+    "metric": "false_low_per_day",
+    "predict": "loser",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 30,
+    "id": "H3.7",
+    "metric": "rmse",
+    "predict": "loser",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 60,
+    "id": "H3.8",
+    "metric": "rmse",
+    "predict": "loser",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_q50",
+    "h": 30,
+    "id": "H3.9",
+    "metric": "rmse",
+    "predict": "not_winner",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_q50",
+    "h": 60,
+    "id": "H3.10",
+    "metric": "rmse",
+    "predict": "not_winner",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "logistic_none",
+    "h": 30,
+    "id": "H4.1",
+    "metric": "raw_ece",
+    "predict": "winner",
+    "vs": "hgb_none"
+   },
+   {
+    "family": "logistic_none",
+    "h": 60,
+    "id": "H4.2",
+    "metric": "raw_ece",
+    "predict": "winner",
+    "vs": "hgb_none"
+   },
+   {
+    "family": "logistic_none",
+    "h": 30,
+    "id": "H4.3",
+    "metric": "raw_ece",
+    "predict": "winner",
+    "vs": "rf_none"
+   },
+   {
+    "family": "logistic_none",
+    "h": 60,
+    "id": "H4.4",
+    "metric": "raw_ece",
+    "predict": "winner",
+    "vs": "rf_none"
+   },
+   {
+    "family": "logistic_none",
+    "h": 30,
+    "id": "H4.5",
+    "metric": "cal_ece",
+    "predict": "indistinguishable",
+    "vs": "hgb_none"
+   },
+   {
+    "family": "logistic_none",
+    "h": 60,
+    "id": "H4.6",
+    "metric": "cal_ece",
+    "predict": "indistinguishable",
+    "vs": "hgb_none"
+   },
+   {
+    "family": "rf",
+    "h": 30,
+    "id": "H5.1",
+    "metric": "pr_auc",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "rf",
+    "h": 60,
+    "id": "H5.2",
+    "metric": "pr_auc",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "rf_none",
+    "h": 30,
+    "id": "H5.3",
+    "metric": "raw_ece",
+    "predict": "loser",
+    "vs": "hgb_none"
+   },
+   {
+    "family": "rf_none",
+    "h": 60,
+    "id": "H5.4",
+    "metric": "raw_ece",
+    "predict": "loser",
+    "vs": "hgb_none"
+   },
+   {
+    "family": "rf_none",
+    "h": 30,
+    "id": "H5.5",
+    "metric": "cal_ece",
+    "predict": "indistinguishable",
+    "vs": "hgb_none"
+   },
+   {
+    "family": "rf_none",
+    "h": 60,
+    "id": "H5.6",
+    "metric": "cal_ece",
+    "predict": "indistinguishable",
+    "vs": "hgb_none"
+   },
+   {
+    "family": "rf_reg",
+    "h": 30,
+    "id": "H5.7",
+    "metric": "ab_low",
+    "predict": "indistinguishable",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "rf_reg",
+    "h": 60,
+    "id": "H5.8",
+    "metric": "ab_low",
+    "predict": "indistinguishable",
+    "vs": "hgb_reg"
+   },
+   {
+    "family": "qhgb_p",
+    "h": 30,
+    "id": "H6.1",
+    "metric": "pr_auc",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "qhgb_p",
+    "h": 60,
+    "id": "H6.2",
+    "metric": "pr_auc",
+    "predict": "loser",
+    "vs": "hgb"
+   },
+   {
+    "family": "hgb_cum",
+    "h": 30,
+    "id": "H7.1",
+    "metric": "l1_pr_auc",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "hgb_cum",
+    "h": 60,
+    "id": "H7.2",
+    "metric": "l1_pr_auc",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "hgb_cum",
+    "h": 30,
+    "id": "H7.3",
+    "metric": "l2_claim",
+    "predict": "claim_not_met",
+    "vs": "hgb"
+   },
+   {
+    "family": "hgb_cum",
+    "h": 60,
+    "id": "H7.4",
+    "metric": "l2_claim",
+    "predict": "claim_not_met",
+    "vs": "hgb"
+   },
+   {
+    "family": "hgb_cum",
+    "h": 30,
+    "id": "H7.5",
+    "metric": "l2_pr_auc",
+    "predict": "not_loser",
+    "vs": "hgb_multi"
+   },
+   {
+    "family": "hgb_cum",
+    "h": 60,
+    "id": "H7.6",
+    "metric": "l2_pr_auc",
+    "predict": "not_loser",
+    "vs": "hgb_multi"
+   },
+   {
+    "family": "hgb_ovo",
+    "h": 30,
+    "id": "H7.7",
+    "metric": "ovo_dominated",
+    "predict": "dominated",
+    "vs": "hgb_cum"
+   },
+   {
+    "family": "hgb_ovo",
+    "h": 60,
+    "id": "H7.8",
+    "metric": "ovo_dominated",
+    "predict": "dominated",
+    "vs": "hgb_cum"
+   },
+   {
+    "family": "hgb_ovo",
+    "h": 30,
+    "id": "H7.9",
+    "metric": "ovo_dominated",
+    "predict": "dominated",
+    "vs": "hgb_ovr"
+   },
+   {
+    "family": "hgb_ovo",
+    "h": 60,
+    "id": "H7.10",
+    "metric": "ovo_dominated",
+    "predict": "dominated",
+    "vs": "hgb_ovr"
+   },
+   {
+    "family": "hgb_ovo",
+    "h": 30,
+    "id": "H7.11",
+    "metric": "ovo_dominated",
+    "predict": "dominated",
+    "vs": "hgb_multi"
+   },
+   {
+    "family": "hgb_ovo",
+    "h": 60,
+    "id": "H7.12",
+    "metric": "ovo_dominated",
+    "predict": "dominated",
+    "vs": "hgb_multi"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 30,
+    "id": "H8.1",
+    "metric": "lead_paired",
+    "predict": "winner",
+    "vs": "hgb"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 60,
+    "id": "H8.2",
+    "metric": "lead_paired",
+    "predict": "winner",
+    "vs": "hgb"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 30,
+    "id": "H8.3",
+    "metric": "lead_paired",
+    "predict": "winner",
+    "vs": "gbt"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 60,
+    "id": "H8.4",
+    "metric": "lead_paired",
+    "predict": "winner",
+    "vs": "gbt"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 30,
+    "id": "H8.5",
+    "metric": "lead_paired",
+    "predict": "winner",
+    "vs": "logistic"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 60,
+    "id": "H8.6",
+    "metric": "lead_paired",
+    "predict": "winner",
+    "vs": "logistic"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 30,
+    "id": "H8.7",
+    "metric": "lead_paired",
+    "predict": "winner",
+    "vs": "rf"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 60,
+    "id": "H8.8",
+    "metric": "lead_paired",
+    "predict": "winner",
+    "vs": "rf"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 30,
+    "id": "H8.9",
+    "metric": "false_alarms_per_day",
+    "predict": "loser",
+    "vs": "hgb"
+   },
+   {
+    "family": "qhgb_q20",
+    "h": 60,
+    "id": "H8.10",
+    "metric": "false_alarms_per_day",
+    "predict": "loser",
+    "vs": "hgb"
+   },
+   {
+    "family": "logistic",
+    "h": 30,
+    "id": "H9.1",
+    "metric": "sensitivity",
+    "predict": "loser",
+    "vs": "hgb"
+   },
+   {
+    "family": "logistic",
+    "h": 60,
+    "id": "H9.2",
+    "metric": "sensitivity",
+    "predict": "loser",
+    "vs": "hgb"
+   },
+   {
+    "family": "rf",
+    "h": 30,
+    "id": "H9.3",
+    "metric": "sensitivity",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "rf",
+    "h": 60,
+    "id": "H9.4",
+    "metric": "sensitivity",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "gbt",
+    "h": 30,
+    "id": "H9.5",
+    "metric": "sensitivity",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "gbt",
+    "h": 60,
+    "id": "H9.6",
+    "metric": "sensitivity",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "logistic",
+    "h": 30,
+    "id": "H9.7",
+    "metric": "false_alarms_per_day",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "logistic",
+    "h": 60,
+    "id": "H9.8",
+    "metric": "false_alarms_per_day",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "rf",
+    "h": 30,
+    "id": "H9.9",
+    "metric": "false_alarms_per_day",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "rf",
+    "h": 60,
+    "id": "H9.10",
+    "metric": "false_alarms_per_day",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "gbt",
+    "h": 30,
+    "id": "H9.11",
+    "metric": "false_alarms_per_day",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   },
+   {
+    "family": "gbt",
+    "h": 60,
+    "id": "H9.12",
+    "metric": "false_alarms_per_day",
+    "predict": "indistinguishable",
+    "vs": "hgb"
+   }
+  ],
+  "classifiers": {
+   "core": [
+    "hgb",
+    "gbt",
+    "logistic",
+    "rf"
+   ],
+   "extended": [
+    "et",
+    "mlp",
+    "nys_svc"
+   ]
+  },
+  "gate": {
+   "classifier_roots": {
+    "gbt": {
+     "30": "artifacts/all_gbt_h30/lopo",
+     "60": "artifacts/all_gbt/lopo"
+    },
+    "hgb": {
+     "30": "artifacts/all_hgb_h30/lopo",
+     "60": "artifacts/all_hgb/lopo"
+    }
+   },
+   "exact": [
+    "hgb",
+    "hgb_reg",
+    "persistence"
+   ],
+   "fold": "p05",
+   "regressor_root": "artifacts/all_gbt/lopo",
+   "rel_tol": {
+    "gbt": 1e-05
+   }
+  },
+  "horizons_min": [
+   30,
+   60
+  ],
+  "hypotheses": {
+   "H1": [
+    "H1.1",
+    "H1.2",
+    "H1.3"
+   ],
+   "H2": [
+    "H2.1",
+    "H2.2",
+    "H2.3",
+    "H2.4",
+    "H2.5",
+    "H2.6"
+   ],
+   "H3": [
+    "H3.1",
+    "H3.2",
+    "H3.3",
+    "H3.4",
+    "H3.5",
+    "H3.6",
+    "H3.7",
+    "H3.8",
+    "H3.9",
+    "H3.10"
+   ],
+   "H4": [
+    "H4.1",
+    "H4.2",
+    "H4.3",
+    "H4.4",
+    "H4.5",
+    "H4.6"
+   ],
+   "H5": [
+    "H5.1",
+    "H5.2",
+    "H5.3",
+    "H5.4",
+    "H4.3",
+    "H4.4",
+    "H5.5",
+    "H5.6",
+    "H5.7",
+    "H5.8"
+   ],
+   "H6": [
+    "H6.1",
+    "H6.2"
+   ],
+   "H7": [
+    "H7.1",
+    "H7.2",
+    "H7.3",
+    "H7.4",
+    "H7.5",
+    "H7.6",
+    "H7.7",
+    "H7.8",
+    "H7.9",
+    "H7.10",
+    "H7.11",
+    "H7.12"
+   ],
+   "H8": [
+    "H8.1",
+    "H8.2",
+    "H8.3",
+    "H8.4",
+    "H8.5",
+    "H8.6",
+    "H8.7",
+    "H8.8",
+    "H8.9",
+    "H8.10"
+   ],
+   "H9": [
+    "H9.1",
+    "H9.2",
+    "H9.3",
+    "H9.4",
+    "H9.5",
+    "H9.6",
+    "H9.7",
+    "H9.8",
+    "H9.9",
+    "H9.10",
+    "H9.11",
+    "H9.12"
+   ]
+  },
+  "level2_cumulative": [
+   "hgb",
+   "gbt",
+   "logistic",
+   "rf"
+  ],
+  "level_decompositions": [
+   "l1_band",
+   "ovr",
+   "multinomial",
+   "ovo"
+  ],
+  "name": "battery",
+  "near_miss_l2_mgdl": 64.0,
+  "params": {
+   "et": {
+    "bootstrap": false,
+    "max_features": "sqrt",
+    "min_samples_leaf": 50,
+    "n_estimators": 300
+   },
+   "et_reg": {
+    "bootstrap": false,
+    "max_features": 1.0,
+    "min_samples_leaf": 50,
+    "n_estimators": 300
+   },
+   "logistic": {
+    "C": 1.0,
+    "max_iter": 2000
+   },
+   "mlp": {
+    "alpha": 0.0001,
+    "batch_size": 512,
+    "hidden_layer_sizes": [
+     64,
+     32
+    ],
+    "learning_rate_init": 0.001,
+    "max_iter": 50
+   },
+   "mlp_reg": {
+    "alpha": 0.0001,
+    "batch_size": 512,
+    "hidden_layer_sizes": [
+     64,
+     32
+    ],
+    "learning_rate_init": 0.001,
+    "max_iter": 50
+   },
+   "nys_svc": {
+    "C": 1.0,
+    "n_components": 500
+   },
+   "nys_svr": {
+    "C": 1.0,
+    "epsilon": 0.0,
+    "max_iter": 5000,
+    "n_components": 500
+   },
+   "rf": {
+    "bootstrap": true,
+    "max_features": "sqrt",
+    "max_samples": 0.5,
+    "min_samples_leaf": 50,
+    "n_estimators": 300
+   },
+   "rf_reg": {
+    "bootstrap": true,
+    "max_features": 0.3333333333333333,
+    "max_samples": 0.5,
+    "min_samples_leaf": 50,
+    "n_estimators": 300
+   },
+   "ridge": {
+    "alpha": 1.0
+   }
+  },
+  "quantile": {
+   "levels": [
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    0.7,
+    0.9
+   ],
+   "low_guard": 0.2,
+   "min_gap_mgdl": 1.0,
+   "point": 0.5
+  },
+  "raw_diagnostic": [
+   "hgb",
+   "logistic",
+   "rf"
+  ],
+  "regressors": {
+   "core": [
+    "persistence",
+    "hgb_reg",
+    "ridge",
+    "rf_reg",
+    "qhgb_reg"
+   ],
+   "extended": [
+    "et_reg",
+    "mlp_reg",
+    "nys_svr"
+   ]
+  },
+  "verdict": {
+   "ci_level": 0.95,
+   "ece_bins": 10,
+   "level_fold_share": 0.6666666666666666,
+   "level_min_eligible_folds": 5,
+   "level_min_test_events": 10,
+   "min_better_folds": 6,
+   "paired_lead_min_common_events": 5,
+   "resamples": 2000
+  }
+ },
+ "calibration": {
+  "fit_on": "val",
+  "method": "isotonic"
+ },
+ "cv": {
+  "ablation": {
+   "margins": {
+    "ab_low": 2.0,
+    "pr_auc": 0.02,
+    "sensitivity": 0.05
+   },
+   "max_cost": {
+    "ab_low": 1.0,
+    "pr_auc": 0.01
+   },
+   "min_folds": 2
+  },
+  "bootstrap": {
+   "ci_level": 0.95,
+   "resamples": 2000
+  },
+  "default_k": {
+   "candidates": {
+    "1": "hgb_reg",
+    "10": "hgb_reg_w10",
+    "auto": "hgb_reg_wauto"
+   },
+   "cap_horizons_min": [
+    30,
+    60
+   ],
+   "gbt_candidates": {
+    "1": "gbt_reg",
+    "10": "gbt_reg_w10",
+    "auto": "gbt_reg_wauto"
+   },
+   "max_false_low_per_day": 1.0,
+   "max_false_low_share": 0.5,
+   "sensitivity_horizon_min": 30
+  },
+  "threshold_verdict": {
+   "arm": "rotated",
+   "min_usable_folds": 5,
+   "ratio_cut": 1.0
+  }
+ },
+ "data": {
+  "max_gap_minutes": 30,
+  "patients": null,
+  "processed_dir": "data/processed",
+  "raw_dir": "data/raw",
+  "sampling_minutes": 5
+ },
+ "eval": {
+  "alarm": {
+   "bootstrap": {
+    "ci_level": 0.95,
+    "resamples": 2000
+   },
+   "consensus_min_duration_min": 15,
+   "event_separation_min": 30,
+   "lead_bins_min": [
+    15,
+    30
+   ],
+   "near_miss_mgdl": 80.0,
+   "refractory_min": 30,
+   "threshold_rule": {
+    "grid": [
+     0.05,
+     0.95,
+     0.05
+    ],
+    "max_false_alarms_per_day": 1.0,
+    "min_calib_days": 7.0,
+    "min_calib_events": 10
+   }
+  },
+  "alarm_threshold": 0.5,
+  "lead_time_max_min": null,
+  "report_rmse": true,
+  "tir_range_mgdl": [
+   70.0,
+   180.0
+  ]
+ },
+ "features": {
+  "carb_absorption_hours": 2.0,
+  "include_sampling_min": true,
+  "insulin_action_hours": 4.0,
+  "lag_steps": [
+   1,
+   2,
+   3,
+   6,
+   12
+  ],
+  "rolling_windows_min": [
+   15,
+   30,
+   60
+  ],
+  "sensor_blind": false,
+  "time_of_day": true
+ },
+ "findings": {
+  "ablation": {
+   "a": "artifacts/lc_abl_a_hgb_h30",
+   "a_60": "artifacts/lc_abl_a_hgb",
+   "b": "artifacts/lc_abl_b_hgb_h30",
+   "b_60": "artifacts/lc_abl_b_hgb"
+  },
+  "battery": "artifacts/lc_battery/lopo",
+  "forecast_run": "gbt_60",
+  "min_bin_count": 10,
+  "out_dir": "docs/findings",
+  "runs": {
+   "gbt_30": "artifacts/lc_all_gbt_h30",
+   "gbt_60": "artifacts/lc_all_gbt",
+   "hgb_30": "artifacts/lc_all_hgb_h30",
+   "hgb_60": "artifacts/lc_all_hgb"
+  },
+  "stated_in": [
+   "README.md",
+   "docs/plans/v1.1-lopo-cv-results.md",
+   "docs/plans/v1.1-model-battery-results.md",
+   "docs/plans/v1.1-lgbm-cleanup-results.md"
+  ]
+ },
+ "forecast": {
+  "decision": {
+   "ci_level": 0.95,
+   "max_ab_drop_at_or_above_low_pts": 1.0,
+   "resamples": 2000
+  },
+  "horizons_min": [
+   30,
+   60
+  ],
+  "models": [
+   "persistence",
+   "hgb_reg",
+   "gbt_reg"
+  ],
+  "params": {
+   "gbt_reg": {
+    "learning_rate": 0.03,
+    "min_child_samples": 50,
+    "n_estimators": 2000,
+    "num_leaves": 31
+   },
+   "hgb_reg": {
+    "learning_rate": 0.03,
+    "max_iter": 400,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 50
+   }
+  },
+  "sample_weight": {
+   "scheme": "step",
+   "threshold_mgdl": 70.0
+  },
+  "weighted_models": {
+   "gbt_reg_w10": {
+    "base": "gbt_reg",
+    "low_weight": 10.0
+   },
+   "gbt_reg_wauto": {
+    "base": "gbt_reg",
+    "low_weight": "auto"
+   },
+   "hgb_reg_w10": {
+    "base": "hgb_reg",
+    "low_weight": 10.0
+   },
+   "hgb_reg_wauto": {
+    "base": "hgb_reg",
+    "low_weight": "auto"
+   }
+  }
+ },
+ "imbalance": {
+  "positive_weight": "auto",
+  "strategy": "class_weight"
+ },
+ "labels": {
+  "event_rule": "any",
+  "horizons_min": [
+   30,
+   60
+  ],
+  "hypo_threshold_mgdl": 70.0,
+  "level2_mgdl": 54.0,
+  "min_consecutive": 1
+ },
+ "lightgbm": {
+  "deterministic": true,
+  "force_col_wise": true,
+  "num_threads": 8
+ },
+ "model": {
+  "horizon_min": 60,
+  "name": "gbt",
+  "params": {
+   "gbt": {
+    "learning_rate": 0.03,
+    "min_child_samples": 50,
+    "n_estimators": 2000,
+    "num_leaves": 31
+   },
+   "hgb": {
+    "learning_rate": 0.03,
+    "max_iter": 400,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 50
+   },
+   "lstm": {
+    "batch_size": 256,
+    "dropout": 0.1,
+    "epochs": 10,
+    "hidden_size": 64,
+    "num_layers": 1
+   },
+   "transformer": {
+    "batch_size": 256,
+    "d_model": 64,
+    "dropout": 0.1,
+    "epochs": 10,
+    "n_heads": 4,
+    "num_layers": 2
+   }
+  }
+ },
+ "run": {
+  "artifacts_dir": "artifacts",
+  "name": "all_gbt",
+  "seed": 42
+ },
+ "split": {
+  "lopo_calibration": "later_period",
+  "lopo_test_patient": null,
+  "purge_gap_minutes": 420,
+  "test_patient_frac": 0.15,
+  "test_patients": [
+   "p05",
+   "p11"
+  ],
+  "time_holdout_frac": 0.2,
+  "val_patient_frac": 0.15,
+  "val_patients": [
+   "p06"
+  ]
+ }
+}

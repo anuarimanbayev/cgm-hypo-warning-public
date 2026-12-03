@@ -1,0 +1,75 @@
+[project]
+name = "cgm"
+version = "0.1.0"
+description = "CGM glucose forecasting and hypoglycemia early-warning (BrisT1D)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyarrow>=15",
+    "scikit-learn>=1.6",  # ExtraTrees native NaN (model battery)
+    "lightgbm>=4.7",  # eval_X / eval_y (eval_set deprecated in 4.7.0)
+    "threadpoolctl>=3.1",  # per-worker OpenMP / BLAS cap in cgm cv
+    "torch>=2.2",
+    "pyyaml>=6.0",
+    "pydantic>=2.6",
+    "matplotlib>=3.8",
+    "scipy>=1.11",  # Nelder-Mead for the simulator identification pass
+]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.35", "plotly>=5.20"]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+    "hypothesis>=6.100",
+    "jupyter>=1.0",
+    "streamlit>=1.35",
+    "plotly>=5.20",
+]
+
+[project.scripts]
+cgm = "cgm.cli:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"cgm.demo" = ["page.html"]
+
+# CPU-only torch wheels when installing with uv. The Makefile handles the pip fallback.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["slow: model-training smoke tests, skip with -m 'not slow'"]
+# The two deprecations removed in v1.1/lgbm-cleanup are errors, so they cannot come back
+# silently. Matched on the message, so collection never has to import lightgbm.
+filterwarnings = [
+    "error:The argument 'eval_set' is deprecated:FutureWarning",
+    "error:'penalty' was deprecated:FutureWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "NPY", "PD"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["cgm", "tests"]
